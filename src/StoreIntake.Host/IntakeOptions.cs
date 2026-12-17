@@ -1,3 +1,6 @@
+using StoreIntake.Host.Messaging;
+using StoreIntake.Host.Publishing;
+
 namespace StoreIntake.Host;
 
 public sealed class IntakeOptions
@@ -14,5 +17,9 @@ public sealed class IntakeOptions
 
     public int Partitions { get; set; } = 4;
 
+    public int PartitionCapacity { get; set; } = StorePartitioner.DefaultCapacityPerPartition;
+
     public int OutboxPollMilliseconds { get; set; } = 500;
+
+    public int OutboxBatchSize { get; set; } = OutboxRelay.DefaultBatchSize;
 }

@@ -10,7 +10,7 @@ public sealed class IntakeConsumerService(IntakeProcessor processor, IOptions<In
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var messages = OrderMessageReader.ReadFile(PathResolver.Input(options.Value.MessagesPath));
-        var partitioner = new StorePartitioner(options.Value.Partitions);
+        var partitioner = new StorePartitioner(options.Value.Partitions, options.Value.PartitionCapacity);
         var workers = partitioner.RunWorkersAsync(processor.Process, LogResult, stoppingToken);
 
         foreach (var message in messages)

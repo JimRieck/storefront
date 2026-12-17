@@ -4,7 +4,9 @@ namespace StoreIntake.Host.Publishing;
 // so delivery is at least once and consumers dedupe on EventId.
 public sealed class OutboxRelay(IOutbox outbox, IDecisionPublisher publisher, TimeProvider clock)
 {
-    public async Task<int> PublishPendingAsync(CancellationToken cancellationToken, int batchSize = 100)
+    public const int DefaultBatchSize = 100;
+
+    public async Task<int> PublishPendingAsync(CancellationToken cancellationToken, int batchSize = DefaultBatchSize)
     {
         var batch = outbox.TakeUnpublished(batchSize);
         if (!batch.Any())

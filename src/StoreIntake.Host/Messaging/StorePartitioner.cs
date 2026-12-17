@@ -8,9 +8,15 @@ namespace StoreIntake.Host.Messaging;
 // while different stores run in parallel. This is the local stand-in for Service Bus sessions keyed by storeId.
 public sealed class StorePartitioner
 {
+    public const int DefaultCapacityPerPartition = 1024;
+
+    // FNV-1a 32-bit parameters, from the published algorithm.
+    private const uint FnvOffsetBasis = 2166136261;
+    private const uint FnvPrime = 16777619;
+
     private readonly Channel<OrderMessage>[] _partitions;
 
-    public StorePartitioner(int partitionCount, int capacityPerPartition = 1024)
+    public StorePartitioner(int partitionCount, int capacityPerPartition = DefaultCapacityPerPartition)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(partitionCount, 1);
         _partitions = [.. Enumerable.Range(0, partitionCount).Select(_ => Channel.CreateBounded<OrderMessage>(new BoundedChannelOptions(capacityPerPartition) { SingleReader = true }))];
@@ -45,10 +51,10 @@ public sealed class StorePartitioner
     // string.GetHashCode is randomized per process; FNV-1a keeps the store-to-partition mapping stable.
     private static uint StableHash(string value)
     {
-        var hash = 2166136261u;
+        var hash = FnvOffsetBasis;
         foreach (var c in value)
         {
-            hash = (hash ^ c) * 16777619u;
+            hash = (hash ^ c) * FnvPrime;
         }
 
         return hash;

@@ -18,7 +18,7 @@ public sealed class OutboxRelayService(OutboxRelay relay, IOptions<IntakeOptions
 
     private async Task PublishPendingAsync(CancellationToken stoppingToken)
     {
-        var published = await relay.PublishPendingAsync(stoppingToken);
+        var published = await relay.PublishPendingAsync(stoppingToken, options.Value.OutboxBatchSize);
         if (published > 0)
         {
             logger.LogInformation("Published {Count} decision events", published);
