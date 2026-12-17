@@ -13,14 +13,14 @@ public class CapacityResolverTests
     {
         var capacity = CapacityResolver.Resolve(Store101, new DateOnly(2026, 11, 23));
 
-        Assert.Equal(new ResolvedCapacity(new CapacityLimits(3, 12), CapacitySource.Base, null), capacity);
+        capacity.Should().Be(new ResolvedCapacity(new CapacityLimits(3, 12), CapacitySource.Base, null));
     }
 
     [Fact]
     public void Saturday_and_Sunday_use_their_own_base_limits()
     {
-        Assert.Equal(new CapacityLimits(2, 8), CapacityResolver.Resolve(Store101, new DateOnly(2026, 11, 28)).Limits);
-        Assert.Equal(CapacityLimits.Zero, CapacityResolver.Resolve(Store101, new DateOnly(2026, 11, 29)).Limits);
+        CapacityResolver.Resolve(Store101, new DateOnly(2026, 11, 28)).Limits.Should().Be(new CapacityLimits(2, 8));
+        CapacityResolver.Resolve(Store101, new DateOnly(2026, 11, 29)).Limits.Should().Be(CapacityLimits.Zero);
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public class CapacityResolverTests
     {
         var capacity = CapacityResolver.Resolve(Store101, new DateOnly(2026, 11, 27));
 
-        Assert.Equal(new ResolvedCapacity(new CapacityLimits(5, 20), CapacitySource.Override, "Black Friday staffing"), capacity);
+        capacity.Should().Be(new ResolvedCapacity(new CapacityLimits(5, 20), CapacitySource.Override, "Black Friday staffing"));
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class CapacityResolverTests
     {
         var capacity = CapacityResolver.Resolve(Store245, new DateOnly(2026, 11, 24));
 
-        Assert.Equal(new ResolvedCapacity(CapacityLimits.Zero, CapacitySource.ShutOff, "Ice storm"), capacity);
+        capacity.Should().Be(new ResolvedCapacity(CapacityLimits.Zero, CapacitySource.ShutOff, "Ice storm"));
     }
 
     [Theory]
@@ -47,8 +47,8 @@ public class CapacityResolverTests
     {
         var capacity = CapacityResolver.Resolve(Store245, DateOnly.Parse(date));
 
-        Assert.Equal(new CapacityLimits(maxOrders, maxItems), capacity.Limits);
-        Assert.Equal(CapacitySource.Base, capacity.Source);
+        capacity.Limits.Should().Be(new CapacityLimits(maxOrders, maxItems));
+        capacity.Source.Should().Be(CapacitySource.Base);
     }
 
     [Fact]
@@ -56,6 +56,6 @@ public class CapacityResolverTests
     {
         var capacity = CapacityResolver.Resolve(Store101, new DateOnly(2026, 1, 4));
 
-        Assert.Equal(CapacityLimits.Zero, capacity.Limits);
+        capacity.Limits.Should().Be(CapacityLimits.Zero);
     }
 }

@@ -35,6 +35,7 @@ and publishes `OrderAccepted` or `OrderRejected`. A read API exposes resolved ca
 - One type per file, named after the type. Prefer `record` / `readonly record struct` for data and value objects; file-scoped namespaces.
 - Use domain language from the spec in names: `ShipDate`, `CommittedLoad`, `Cutoff`, `StagingDeadline`, `ReasonCode`.
 - Each decision rule is one small class implementing the rule interface. Adding a rule = one class + one test.
+- Tests use FluentAssertions 7.x (`x.Should().Be(...)`), pinned below 8 because 8+ is commercially licensed.
 - Every behavior change comes with a test. Prefer tests that use the real messages in `data/` when one exists.
 - Keep it small. Do not add MediatR, AutoMapper, generic repositories or extra projects.
 

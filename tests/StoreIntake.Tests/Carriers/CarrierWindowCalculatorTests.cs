@@ -15,9 +15,9 @@ public class CarrierWindowCalculatorTests
     {
         var window = CarrierWindowCalculator.Calculate(Store101, Parcel, new DateOnly(2026, 11, 23));
 
-        Assert.Equal(new DateTimeOffset(2026, 11, 23, 11, 0, 0, TimeSpan.FromHours(-5)), window.Cutoff);
-        Assert.Equal(new DateTimeOffset(2026, 11, 23, 11, 30, 0, TimeSpan.FromHours(-5)), window.StagingDeadline);
-        Assert.Equal(new DateTimeOffset(2026, 11, 23, 16, 0, 0, TimeSpan.Zero), window.Cutoff.ToUniversalTime());
+        window.Cutoff.Should().BeExactly(new DateTimeOffset(2026, 11, 23, 11, 0, 0, TimeSpan.FromHours(-5)));
+        window.StagingDeadline.Should().BeExactly(new DateTimeOffset(2026, 11, 23, 11, 30, 0, TimeSpan.FromHours(-5)));
+        window.Cutoff.UtcDateTime.Should().Be(new DateTime(2026, 11, 23, 16, 0, 0, DateTimeKind.Utc));
     }
 
     [Fact]
@@ -25,8 +25,8 @@ public class CarrierWindowCalculatorTests
     {
         var window = CarrierWindowCalculator.Calculate(Store101, LastMile, new DateOnly(2026, 11, 23));
 
-        Assert.Equal(new DateTimeOffset(2026, 11, 23, 14, 0, 0, TimeSpan.FromHours(-5)), window.Cutoff);
-        Assert.Equal(new DateTimeOffset(2026, 11, 23, 15, 30, 0, TimeSpan.FromHours(-5)), window.StagingDeadline);
+        window.Cutoff.Should().BeExactly(new DateTimeOffset(2026, 11, 23, 14, 0, 0, TimeSpan.FromHours(-5)));
+        window.StagingDeadline.Should().BeExactly(new DateTimeOffset(2026, 11, 23, 15, 30, 0, TimeSpan.FromHours(-5)));
     }
 
     [Fact]
@@ -34,8 +34,7 @@ public class CarrierWindowCalculatorTests
     {
         var window = CarrierWindowCalculator.Calculate(Store245, Parcel, new DateOnly(2026, 11, 25));
 
-        // m-009 is sent at 16:30Z, which is before this cutoff of 17:00Z.
-        Assert.Equal(new DateTimeOffset(2026, 11, 25, 17, 0, 0, TimeSpan.Zero), window.Cutoff.ToUniversalTime());
+        window.Cutoff.UtcDateTime.Should().Be(new DateTime(2026, 11, 25, 17, 0, 0, DateTimeKind.Utc), "m-009 is sent at 16:30Z and must be on time");
     }
 
     [Theory]
@@ -46,8 +45,8 @@ public class CarrierWindowCalculatorTests
         var window = CarrierWindowCalculator.Calculate(Store101, Parcel, DateOnly.Parse(shipDate));
 
         // m-011 and m-012 are both sent at 15:30Z: past the EDT cutoff, before the EST cutoff.
-        Assert.Equal(TimeSpan.FromHours(expectedOffsetHours), window.Cutoff.Offset);
-        Assert.Equal(DateTimeOffset.Parse(expectedUtc), window.Cutoff);
+        window.Cutoff.Offset.Should().Be(TimeSpan.FromHours(expectedOffsetHours));
+        window.Cutoff.Should().Be(DateTimeOffset.Parse(expectedUtc));
     }
 
     [Fact]
@@ -57,6 +56,6 @@ public class CarrierWindowCalculatorTests
 
         var window = CarrierWindowCalculator.Calculate(Store101, earlyCarrier, new DateOnly(2026, 11, 23));
 
-        Assert.Equal(new DateTimeOffset(2026, 11, 22, 23, 30, 0, TimeSpan.FromHours(-5)), window.Cutoff);
+        window.Cutoff.Should().BeExactly(new DateTimeOffset(2026, 11, 22, 23, 30, 0, TimeSpan.FromHours(-5)));
     }
 }
