@@ -7,4 +7,5 @@ public enum ReasonCode
     CarrierUnavailable,
     PastCutoff,
     StoreShutOff,
+    InvalidOrder,
 }
