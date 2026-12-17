@@ -4,7 +4,7 @@ using StoreIntake.Core.Intake;
 namespace StoreIntake.Host.Persistence;
 
 // One lock makes each transaction atomic and isolated; writes are staged and applied only when the work succeeds.
-public sealed class InMemoryIntakeStore : IIntakeStore
+public sealed class InMemoryIntakeStore : IIntakeStore, IIntakeQueries
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, IntakeResult> _processed = [];

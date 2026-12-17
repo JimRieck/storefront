@@ -2,18 +2,22 @@ using StoreIntake.Core.Capacity;
 using StoreIntake.Core.Decisions;
 using StoreIntake.Core.Intake;
 using StoreIntake.Core.Messages;
-using StoreIntake.Host.Persistence;
 
 namespace StoreIntake.Tests.Intake;
 
-public class IntakeProcessorTests
+// The same behavior is checked against every IIntakeStore implementation.
+public abstract class IntakeProcessorTests<TStore> where TStore : IIntakeStore, IIntakeQueries
 {
     private static readonly DateOnly Nov23 = new(2026, 11, 23);
 
-    private readonly InMemoryIntakeStore _store = new();
+    private readonly TStore _store;
     private readonly IntakeProcessor _processor;
 
-    public IntakeProcessorTests() => _processor = new IntakeProcessor(TestData.CapacityConfig, DecisionEngine.Default, _store);
+    protected IntakeProcessorTests(TStore store)
+    {
+        _store = store;
+        _processor = new IntakeProcessor(TestData.CapacityConfig, DecisionEngine.Default, _store);
+    }
 
     private IntakeResult Process(string messageId) => _processor.Process(TestData.Message(messageId));
 
