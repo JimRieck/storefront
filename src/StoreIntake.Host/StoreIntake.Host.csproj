@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\StoreIntake.Core\StoreIntake.Core.csproj" />
+  </ItemGroup>
+
+</Project>
