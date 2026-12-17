@@ -30,7 +30,9 @@ and publishes `OrderAccepted` or `OrderRejected`. A read API exposes resolved ca
 ## Conventions
 
 - .NET 10, C# latest, nullable enabled, warnings are errors.
-- Prefer `record` / `readonly record struct` for data and value objects; file-scoped namespaces.
+- No `///` XML doc comments: name types and parameters so they explain themselves. Use a `//` comment only to explain a non-obvious why.
+- Keep parameter lists, method calls and expression bodies on one line; do not wrap arguments or parameters onto separate lines.
+- One type per file, named after the type. Prefer `record` / `readonly record struct` for data and value objects; file-scoped namespaces.
 - Use domain language from the spec in names: `ShipDate`, `CommittedLoad`, `Cutoff`, `StagingDeadline`, `ReasonCode`.
 - Each decision rule is one small class implementing the rule interface. Adding a rule = one class + one test.
 - Every behavior change comes with a test. Prefer tests that use the real messages in `data/` when one exists.
