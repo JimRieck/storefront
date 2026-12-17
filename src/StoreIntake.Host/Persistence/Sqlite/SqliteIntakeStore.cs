@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using StoreIntake.Core.Capacity;
 using StoreIntake.Core.Intake;
+using StoreIntake.Host.Publishing;
 
 namespace StoreIntake.Host.Persistence.Sqlite;
 
 // SQLite allows one writer at a time, so transactions are serialized here instead of failing with SQLITE_BUSY.
-public sealed class SqliteIntakeStore(IDbContextFactory<IntakeDbContext> contextFactory) : IIntakeStore, IIntakeQueries
+public sealed class SqliteIntakeStore(IDbContextFactory<IntakeDbContext> contextFactory) : IIntakeStore, IIntakeQueries, IOutbox
 {
     private readonly Lock _writeGate = new();
 
@@ -44,5 +45,20 @@ public sealed class SqliteIntakeStore(IDbContextFactory<IntakeDbContext> context
     {
         using var db = contextFactory.CreateDbContext();
         return [.. db.Outbox.AsNoTracking().OrderBy(e => e.Id).AsEnumerable().Select(RowMapping.ToEvent)];
+    }
+
+    public IReadOnlyList<DecisionEvent> TakeUnpublished(int maxCount)
+    {
+        using var db = contextFactory.CreateDbContext();
+        return [.. db.Outbox.AsNoTracking().Where(e => e.PublishedAt == null).OrderBy(e => e.Id).Take(maxCount).AsEnumerable().Select(RowMapping.ToEvent)];
+    }
+
+    public void MarkPublished(IReadOnlyList<string> eventIds, DateTimeOffset publishedAt)
+    {
+        lock (_writeGate)
+        {
+            using var db = contextFactory.CreateDbContext();
+            db.Outbox.Where(e => eventIds.Contains(e.EventId)).ExecuteUpdate(setters => setters.SetProperty(e => e.PublishedAt, publishedAt));
+        }
     }
 }
