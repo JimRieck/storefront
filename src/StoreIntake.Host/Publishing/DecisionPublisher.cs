@@ -6,7 +6,7 @@ using StoreIntake.Host.Serialization;
 namespace StoreIntake.Host.Publishing;
 
 // Appends one JSON line per decision: the output channel a local OMS stub, or a person, can tail.
-public sealed class JsonlDecisionPublisher(IOptions<IntakeOptions> options) : IDecisionPublisher
+public sealed class DecisionPublisher(IOptions<IntakeOptions> options) : IDecisionPublisher
 {
     public async Task PublishAsync(IReadOnlyList<DecisionEvent> events, CancellationToken cancellationToken)
     {

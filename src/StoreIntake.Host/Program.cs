@@ -20,7 +20,7 @@ builder.Services.AddSingleton<IOutbox>(sp => sp.GetRequiredService<SqliteIntakeS
 builder.Services.AddSingleton(DecisionEngine.Default);
 builder.Services.AddSingleton<IntakeProcessor>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<IDecisionPublisher, JsonlDecisionPublisher>();
+builder.Services.AddSingleton<IDecisionPublisher, DecisionPublisher>();
 builder.Services.AddSingleton<OutboxRelay>();
 builder.Services.AddHostedService<IntakeConsumerService>();
 builder.Services.AddHostedService<OutboxRelayService>();

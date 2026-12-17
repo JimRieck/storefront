@@ -36,7 +36,7 @@ public class OutboxRelayTests
 
         await _relay.PublishPendingAsync(CancellationToken.None);
 
-        var message = JsonlDecisionPublisher.ToMessage(_publisher.Published.Single(e => e.OrderId == "O-1006"));
+        var message = DecisionPublisher.ToMessage(_publisher.Published.Single(e => e.OrderId == "O-1006"));
         message.EventType.Should().Be(DecisionEvent.OrderRejected);
         message.ReasonCodes.Should().Equal("PAST_CUTOFF");
     }
