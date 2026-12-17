@@ -41,6 +41,8 @@ A crash therefore never counts load twice or loses a decision. A relay publishes
 
 **Concurrency by partitioning, not locks.** Messages are routed to workers by a stable FNV-1a hash of `storeId`. One store is processed in order by one worker while other stores run in parallel. Committed load for a store is only ever written by its own worker. A test replays the whole file twice across 8 workers and gets the same load as a sequential run. SQLite allows one writer at a time, so writes also pass through a lock. That lock would go away on Azure SQL.
 
+**Aspire for local orchestration only.** The AppHost runs the one service with the Aspire dashboard. The trimmed service defaults add OpenTelemetry and health checks. Besides the standard ASP.NET Core and runtime metrics, the service emits a span per message and a `storeintake.decisions` counter by outcome and reason code. That is the same telemetry the Azure design sends to Application Insights. The service does not depend on Aspire to run: `dotnet run` on the host and the tests work without it. I kept the AppHost to the one project, because the data needs no container (SQLite is embedded and the publisher writes a file).
+
 **What I left out on purpose.**
 
 - The Service Bus emulator: it needs Docker plus SQL Edge and adds no rule coverage. The partitioner already models sessions.

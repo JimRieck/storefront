@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\StoreIntake.Core\StoreIntake.Core.csproj" />
+    <ProjectReference Include="..\StoreIntake.ServiceDefaults\StoreIntake.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>

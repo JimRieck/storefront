@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 using StoreIntake.Core.Decisions;
 using StoreIntake.Core.Intake;
 using StoreIntake.Host;
@@ -9,9 +11,14 @@ using StoreIntake.Host.Messaging;
 using StoreIntake.Host.Persistence.Sqlite;
 using StoreIntake.Host.Publishing;
 using StoreIntake.Host.Serialization;
+using StoreIntake.Host.Telemetry;
+using StoreIntake.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(IntakeTelemetry.SourceName));
+builder.Services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddMeter(IntakeTelemetry.SourceName));
 builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.TypeInfoResolverChain.Insert(0, IntakeJsonContext.Default));
 builder.Services.AddProblemDetails();
 builder.Services.Configure<IntakeOptions>(builder.Configuration.GetSection(IntakeOptions.SectionName));
@@ -33,7 +40,7 @@ var app = builder.Build();
 
 app.Services.GetRequiredService<SqliteIntakeStore>().EnsureCreated();
 
-app.MapGet(ApiRoutes.Health, () => Results.Ok());
+app.MapDefaultEndpoints();
 app.MapCapacityEndpoints();
 
 app.Run();

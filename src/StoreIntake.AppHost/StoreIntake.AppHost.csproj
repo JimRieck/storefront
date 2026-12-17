@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>35933860-b60b-4b75-b62b-44943299dcb5</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A plain library reference, only for the shared health endpoint paths. -->
+    <ProjectReference Include="..\StoreIntake.ServiceDefaults\StoreIntake.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

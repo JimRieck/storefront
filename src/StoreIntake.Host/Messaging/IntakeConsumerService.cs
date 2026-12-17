@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Options;
 using StoreIntake.Core.Intake;
+using StoreIntake.Core.Messages;
+using StoreIntake.Host.Telemetry;
 
 namespace StoreIntake.Host.Messaging;
 
@@ -11,7 +13,7 @@ public sealed class IntakeConsumerService(IntakeProcessor processor, IOptions<In
     {
         var messages = OrderMessageReader.ReadFile(PathResolver.Input(options.Value.MessagesPath));
         var partitioner = new StorePartitioner(options.Value.Partitions, options.Value.PartitionCapacity);
-        var workers = partitioner.RunWorkersAsync(processor.Process, LogResult, stoppingToken);
+        var workers = partitioner.RunWorkersAsync(Process, LogResult, stoppingToken);
 
         foreach (var message in messages)
         {
@@ -21,6 +23,14 @@ public sealed class IntakeConsumerService(IntakeProcessor processor, IOptions<In
         partitioner.Complete();
         await workers;
         logger.LogInformation("Replayed {Count} messages from {Path}", messages.Count, options.Value.MessagesPath);
+    }
+
+    private IntakeResult Process(OrderMessage message)
+    {
+        using var activity = IntakeTelemetry.StartProcessing(message);
+        var result = processor.Process(message);
+        IntakeTelemetry.RecordResult(activity, result);
+        return result;
     }
 
     private void LogResult(IntakeResult result) => logger.LogInformation("{MessageId} {OrderId} v{Version}: {Outcome} {Reasons} {Detail}", result.MessageId, result.OrderId, result.Version, result.Outcome, string.Join(",", result.Reasons), result.Detail);

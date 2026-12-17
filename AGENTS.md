@@ -13,7 +13,9 @@ and publishes `OrderAccepted` or `OrderRejected`. A read API exposes resolved ca
 
 - `src/StoreIntake.Core` - pure domain. Records, capacity resolution, carrier windows, decision rules.
   **No I/O, no clock, no framework dependencies.** Everything here is deterministic and unit tested.
-- `src/StoreIntake.Host` - ASP.NET Core host: read API, background consumer, persistence, publisher.
+- `src/StoreIntake.Host` - ASP.NET Core host: read API, background consumer, persistence, publisher, telemetry.
+- `src/StoreIntake.ServiceDefaults` - OpenTelemetry and health checks shared by the host (the Aspire service defaults, trimmed).
+- `src/StoreIntake.AppHost` - Aspire AppHost for local orchestration and the dashboard. It only starts the host; no rules live here.
 - `tests/StoreIntake.Tests` - xUnit tests for Core rules, the processor, a golden replay of `data/`, and the API.
 - `data/` - the provided `capacity-config.json` and `order-messages.json`. Never edit these.
 
@@ -37,7 +39,7 @@ and publishes `OrderAccepted` or `OrderRejected`. A read API exposes resolved ca
 - Each decision rule is one small class implementing the rule interface. Adding a rule = one class + one test.
 - Tests use FluentAssertions 7.x (`x.Should().Be(...)`), pinned below 8 because 8+ is commercially licensed.
 - Every behavior change comes with a test. Prefer tests that use the real messages in `data/` when one exists.
-- Keep it small. Do not add MediatR, AutoMapper, generic repositories or extra projects.
+- Keep it small. Do not add MediatR, AutoMapper, generic repositories or projects beyond the five that exist.
 
 ## Commands
 

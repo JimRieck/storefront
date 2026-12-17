@@ -54,6 +54,8 @@ curl http://localhost:5203/stores/101/capacity/2026-11-23
 }
 ```
 
+`/health` reports readiness and `/alive` liveness.
+
 Other dates worth trying: `/stores/101/capacity/2026-11-27` (Black Friday override),
 `/stores/245/capacity/2026-11-24` (shut-off beats an override on the same date) and
 `/stores/245/capacity/2026-11-30` (new base schedule takes effect). An unknown store returns 404 and a
@@ -64,6 +66,22 @@ A published decision looks like this:
 ```json
 {"eventId":"m-007","eventType":"OrderRejected","orderId":"O-1006","version":1,"storeId":"101","carrier":"PARCEL","shipDate":"2026-11-24","reasonCodes":["PAST_CUTOFF"],"decidedAt":"2026-11-24T16:30:00+00:00"}
 ```
+
+### Run with Aspire
+
+```bash
+dotnet run --project src/StoreIntake.AppHost
+```
+
+The AppHost starts the service and opens the Aspire dashboard (the login link is printed in the console). The dashboard shows:
+
+- the service's console logs and health;
+- structured logs;
+- a `ProcessOrderMessage` trace span for each message, tagged with message, order, store, outcome and reason codes;
+- the `storeintake.decisions` metric, broken down by outcome and reason codes;
+- ASP.NET Core and runtime metrics.
+
+The service's links are on the dashboard's Resources page. The default launch profile uses HTTPS, so on a new machine run `dotnet dev-certs https --trust` once first. Under Aspire the working directory is `src/StoreIntake.Host`, so `out/` is created there.
 
 ### Settings
 
@@ -96,7 +114,7 @@ The suite runs in a few seconds and covers:
 - the in-memory and SQLite stores (the same tests run against both);
 - the outbox relay;
 - the partitioned consumer;
-- the read API through `WebApplicationFactory`;
+- the read API and health endpoints through `WebApplicationFactory`;
 - a golden replay of the whole sample file.
 
 ## Outcome of every sample message
@@ -134,7 +152,9 @@ store 245 has 1 / 1 on Nov 25.
 src/StoreIntake.Core    Pure domain: config and message records, capacity resolution, carrier windows,
                         decision rules, the intake processor and its storage ports. No I/O, no clock.
 src/StoreIntake.Host    ASP.NET Core host: read API, partitioned consumer, SQLite store with outbox,
-                        outbox relay and decision publisher, JSON source generation.
+                        outbox relay and decision publisher, JSON source generation, telemetry.
+src/StoreIntake.ServiceDefaults  OpenTelemetry and health checks (the Aspire service defaults, trimmed).
+src/StoreIntake.AppHost Aspire AppHost: runs the service locally with the dashboard.
 tests/StoreIntake.Tests xUnit + FluentAssertions 7 (pinned below 8, which needs a commercial license).
 data/                   The provided sample files, unchanged.
 ```
