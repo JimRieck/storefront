@@ -19,7 +19,7 @@ public static class MessageValidator
             problems.Add($"Unknown store '{message.Payload.StoreId}'");
         }
 
-        if (message.Payload.Items.Count == 0)
+        if (!message.Payload.Items.Any())
         {
             problems.Add("Order has no items");
         }

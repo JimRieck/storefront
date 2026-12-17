@@ -19,6 +19,6 @@ public sealed class DecisionEngine(IReadOnlyList<IDecisionRule> rules)
 
         // Every rule runs so the rejection lists every failing dimension, not just the first.
         var reasons = rules.SelectMany(rule => rule.Evaluate(context)).Distinct().ToList();
-        return reasons.Count == 0 ? Decision.Accepted : new Decision(reasons);
+        return reasons.Any() ? new Decision(reasons) : Decision.Accepted;
     }
 }
