@@ -3,13 +3,17 @@ using Microsoft.Extensions.Options;
 using StoreIntake.Core.Decisions;
 using StoreIntake.Core.Intake;
 using StoreIntake.Host;
+using StoreIntake.Host.Api;
 using StoreIntake.Host.Configuration;
 using StoreIntake.Host.Messaging;
 using StoreIntake.Host.Persistence.Sqlite;
 using StoreIntake.Host.Publishing;
+using StoreIntake.Host.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.TypeInfoResolverChain.Insert(0, IntakeJsonContext.Default));
+builder.Services.AddProblemDetails();
 builder.Services.Configure<IntakeOptions>(builder.Configuration.GetSection(IntakeOptions.SectionName));
 builder.Services.AddSingleton(sp => CapacityConfigLoader.LoadFile(PathResolver.Input(sp.GetRequiredService<IOptions<IntakeOptions>>().Value.CapacityConfigPath)));
 builder.Services.AddDbContextFactory<IntakeDbContext>((sp, db) => db.UseSqlite(OutputConnectionString(sp.GetRequiredService<IOptions<IntakeOptions>>().Value.ConnectionString)));
@@ -29,7 +33,8 @@ var app = builder.Build();
 
 app.Services.GetRequiredService<SqliteIntakeStore>().EnsureCreated();
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapGet(ApiRoutes.Health, () => Results.Ok());
+app.MapCapacityEndpoints();
 
 app.Run();
 
