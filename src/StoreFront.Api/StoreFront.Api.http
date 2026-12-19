@@ -1,0 +1,19 @@
+@host = http://localhost:5068
+
+### Base schedule, fully booked by the sample replay
+GET {{host}}/stores/101/capacity/2026-11-23
+
+### Black Friday override
+GET {{host}}/stores/101/capacity/2026-11-27
+
+### Shut-off (beats the same-day override)
+GET {{host}}/stores/245/capacity/2026-11-24
+
+### PARCEL blacked out
+GET {{host}}/stores/101/capacity/2026-11-26
+
+### Unknown store -> 404
+GET {{host}}/stores/999/capacity/2026-11-23
+
+### Invalid date -> 400
+GET {{host}}/stores/101/capacity/2026-13-45

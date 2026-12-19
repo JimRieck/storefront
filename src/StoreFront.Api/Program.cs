@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Options;
+using StoreFront.Api;
+using StoreFront.Api.Capacity;
 using StoreFront.Api.Intake;
 using StoreFront.Domain.Events;
 using StoreFront.Domain.Intake;
@@ -27,9 +29,14 @@ builder.Services.AddSingleton<IntakeDispatcher>();
 builder.Services.AddHostedService<JsonlDecisionWriter>();
 builder.Services.AddHostedService<IntakeWorker>();
 
+builder.Services.AddSingleton<CapacitySnapshotBuilder>();
+builder.Services.ConfigureHttpJsonOptions(json => ApiJsonOptions.Apply(json.SerializerOptions));
+builder.Services.AddProblemDetails();
+
 var app = builder.Build();
 
 app.MapGet("/health", () => "ok");
+app.MapCapacityEndpoints();
 
 app.Run();
 
