@@ -10,6 +10,8 @@ using StoreFront.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+
 builder.Services.Configure<IntakeOptions>(builder.Configuration.GetSection(IntakeOptions.SectionName));
 builder.Services.AddSingleton(sp =>
     CapacityConfigLoader.Load(IntakeOptions.Resolve(sp.GetRequiredService<IOptions<IntakeOptions>>().Value.ConfigPath)));
@@ -35,7 +37,7 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
-app.MapGet("/health", () => "ok");
+app.MapDefaultEndpoints();
 app.MapCapacityEndpoints();
 
 app.Run();

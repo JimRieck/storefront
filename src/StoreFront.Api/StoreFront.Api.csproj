@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\StoreFront.Domain\StoreFront.Domain.csproj" />
     <ProjectReference Include="..\StoreFront.Infrastructure\StoreFront.Infrastructure.csproj" />
+    <ProjectReference Include="..\StoreFront.ServiceDefaults\StoreFront.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>
