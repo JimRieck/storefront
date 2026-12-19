@@ -61,7 +61,7 @@ Settings live in the `Intake` section of [appsettings.json](src/StoreFront.Api/a
 | `GET /stores/{storeId}/capacity/{date}` | Resolved capacity, committed and remaining load, and carrier deadlines for one store and date (`yyyy-MM-dd`) |
 | `GET /stores` | Each configured store with its time zone and assigned carriers |
 | `GET /decisions?storeId=` | Every published decision in decision-time order; `storeId` is optional. Reasons use the published codes, for example `NO_ORDER_CAPACITY` |
-| `GET /health` | `Healthy` once the service's health checks pass (from the Aspire service defaults). `GET /alive` is the liveness check |
+| `GET /health` | `Healthy` (200) once the startup replay has finished, `Unhealthy` (503) while it is still running or if it failed. Aspire waits on this before starting the web UI. `GET /alive` is liveness only and is healthy as soon as the process is up |
 
 The response records are in `src/StoreFront.Contracts`, shared with the web UI.
 
@@ -105,7 +105,7 @@ curl http://localhost:5068/stores/101/capacity/2026-11-23
 dotnet test
 ```
 
-There are 84 tests (xUnit with FluentAssertions 7.x). They all pass with zero build warnings. The tests start the API in memory with `WebApplicationFactory`; they don't start Aspire or the web UI.
+There are 88 tests (xUnit with FluentAssertions 7.x). They all pass with zero build warnings. The tests start the API in memory with `WebApplicationFactory`; they don't start Aspire or the web UI.
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -116,7 +116,8 @@ There are 84 tests (xUnit with FluentAssertions 7.x). They all pass with zero bu
 | `IntakeReplayTests` | 4 | Full replay of `order-messages.json`: every outcome, the final ledger, published events, 5 deterministic runs |
 | `CapacityEndpointTests` | 9 | Read API through `WebApplicationFactory`: base, override, shut-off, blackout, DST offset, 404 and 400 |
 | `StoreAndDecisionEndpointTests` | 4 | `GET /stores`; `GET /decisions` count, order, reason codes and the store filter |
-| `JsonlDecisionWriterTests`, `IntakeHostTests`, `HealthEndpointTests` | 3 | JSONL format, startup replay in the real host, `/health` returns `Healthy` |
+| `IntakeReadinessHealthCheckTests` | 3 | Readiness is unhealthy while the replay runs or after it fails, healthy once it finishes |
+| `JsonlDecisionWriterTests`, `IntakeHostTests`, `HealthEndpointTests` | 4 | JSONL format, startup replay in the real host, `/health` returns `Healthy` after the replay, `/alive` |
 
 ## Project layout
 
@@ -144,9 +145,16 @@ docs/screenshots/              Web UI screenshots
 
 Orders, the capacity ledger and processed message ids are kept in memory behind `IOrderStore`, `ICapacityLedger` and `IProcessedMessages`. I chose in-memory for the time box and because it keeps the replay deterministic and the tests fast with no external setup.
 
-Correctness doesn't depend on the store. The processor holds a per-order lock, then per-`(storeId, shipDate)` locks taken in sorted order, while it reads, decides, releases the old reservation, reserves the new one and saves. That makes each reserve/release atomic and safe under concurrency.
+The processor holds a per-order lock, then per-`(storeId, shipDate)` locks taken in sorted order, while it reads, decides, releases the old reservation, reserves the new one and saves. Two concurrent messages can't both take the last slot.
 
-In production the same interfaces would be backed by Azure SQL. The order row, the capacity row and the processed-message key would be written in one transaction, with a transactional outbox for events. See [DESIGN.md](DESIGN.md).
+What this does and doesn't guarantee:
+
+- **Atomic within one process only.** The locks are in-process and the state is in memory, so this holds for a single instance, and nothing survives a restart.
+- **Publishing happens after the state change.** A crash between the two could lose an event; in production an outbox closes that gap.
+- **Deterministic per store and ship date.** Messages for the same `(storeId, shipDate)` are processed in arrival order, so their results don't depend on timing. The replay of the supplied file gives the same outcomes every run because no order in it moves between dates.
+- **Updates that move dates.** An update that moves an order to another date touches two partitions. The counts stay correct, but its result relative to messages on the other date can depend on timing.
+
+Running more than one instance needs the database transaction and Service Bus sessions described in [DESIGN.md](DESIGN.md): the order row, the capacity row and the processed-message key written in one Azure SQL transaction, with a transactional outbox for events.
 
 ## Outcome of every message
 
@@ -184,4 +192,4 @@ Final committed load (every other store/date is 0):
 
 ## Time spent
 
-Started 11:06 AM ET on 12/19/2026 (the first commit is 11:07 AM). Finished: TBD.
+Started 11:06 AM ET on 12/19/2026 (the first commit is 11:07 AM). Finished 3:00 PM ET on 12/19/2026. This is a fresh, time-boxed second attempt in a new repository; an earlier, untimed attempt was set aside and its code was not reused. Commit timestamps show the history.

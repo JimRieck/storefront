@@ -28,4 +28,4 @@
 - The concurrency tests were rerun many times (13 or more runs) to check they are stable.
 - I ran the app, read the log summary and `decisions.jsonl`, and called the read API with curl.
 - I ran the whole system under Aspire and checked the UI against the data: store 101 on 11/23/2026 shows 3 / 3 orders and 10 / 12 items, store 245 on 11/24/2026 shows the ice-storm shut-off, and the Decisions page lists 14 decisions. The screenshots in `docs/screenshots` are from that run.
-- I reviewed every step before it was committed (84 tests, zero warnings).
+- I reviewed every step before it was committed (88 tests, zero warnings).

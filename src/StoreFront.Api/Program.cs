@@ -29,6 +29,7 @@ builder.Services.AddSingleton<IDecisionPublisher>(sp => sp.GetRequiredService<In
 builder.Services.AddSingleton<IMessageSource, JsonFileMessageSource>();
 builder.Services.AddSingleton<IntakeResultLog>();
 builder.Services.AddSingleton<IntakeCompletion>();
+builder.Services.AddHealthChecks().AddCheck<IntakeReadinessHealthCheck>("intake", tags: ["ready"]);
 builder.Services.AddSingleton<IntakeDispatcher>();
 builder.Services.AddHostedService<JsonlDecisionWriter>();
 builder.Services.AddHostedService<IntakeWorker>();
