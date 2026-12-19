@@ -5,4 +5,8 @@
     <ProjectReference Include="..\StoreFront.Infrastructure\StoreFront.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\data\*.json" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
