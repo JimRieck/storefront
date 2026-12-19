@@ -6,8 +6,7 @@ namespace StoreFront.Tests.Capacity;
 
 public sealed class CapacityResolverTests
 {
-    private static readonly CapacityConfig Config =
-        CapacityConfigLoader.Load(Path.Combine(AppContext.BaseDirectory, "data", "capacity-config.json"));
+    private static readonly CapacityConfig Config = TestConfig.Sample;
 
     [Theory]
     [InlineData("101", "2026-11-23", 3, 12, CapacitySource.Base)]      // Monday
@@ -51,6 +50,29 @@ public sealed class CapacityResolverTests
         Assert.Equal(60, parcel.FulfillmentBufferMinutes);
         Assert.Equal(30, parcel.StagingBufferMinutes);
         Assert.Equal([new DateOnly(2026, 11, 26)], parcel.BlackoutDates);
+    }
+
+    [Fact]
+    public void Loader_rejects_an_unknown_time_zone()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, """
+                {
+                  "stores": [{ "storeId": "1", "timeZone": "Mars/Olympus_Mons", "carriers": [],
+                               "baseSchedules": [], "overrides": [], "shutOffs": [] }],
+                  "carriers": []
+                }
+                """);
+
+            var ex = Assert.Throws<InvalidDataException>(() => CapacityConfigLoader.Load(path));
+            Assert.Contains("Mars/Olympus_Mons", ex.Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

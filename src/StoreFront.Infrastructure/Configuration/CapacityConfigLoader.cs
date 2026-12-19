@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using StoreFront.Domain.Carriers;
 using StoreFront.Domain.Configuration;
 
 namespace StoreFront.Infrastructure.Configuration;
@@ -27,6 +28,16 @@ public static class CapacityConfigLoader
         var carrierCodes = config.Carriers.Select(c => c.CarrierCode).ToHashSet(StringComparer.Ordinal);
         foreach (var store in config.Stores)
         {
+            try
+            {
+                StoreTimeZones.Get(store.TimeZone);
+            }
+            catch (TimeZoneNotFoundException ex)
+            {
+                throw new InvalidDataException(
+                    $"Store {store.StoreId} has a time zone id that cannot be resolved: '{store.TimeZone}'.", ex);
+            }
+
             var unknown = store.Carriers.Where(c => !carrierCodes.Contains(c)).ToList();
             if (unknown.Count > 0)
             {
