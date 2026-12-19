@@ -1,13 +1,10 @@
 using StoreFront.Domain.Capacity;
-using StoreFront.Domain.Configuration;
 using StoreFront.Infrastructure.Configuration;
 
 namespace StoreFront.Tests.Capacity;
 
 public sealed class CapacityResolverTests
 {
-    private static readonly CapacityConfig Config = TestConfig.Sample;
-
     [Theory]
     [InlineData("101", "2026-11-23", 3, 12, CapacitySource.Base)]      // Monday
     [InlineData("101", "2026-11-28", 2, 8, CapacitySource.Base)]       // Saturday
@@ -20,54 +17,49 @@ public sealed class CapacityResolverTests
     public void Resolves_capacity_from_the_sample_config(
         string storeId, string date, int maxOrders, int maxItems, CapacitySource source)
     {
-        Assert.True(Config.TryGetStore(storeId, out var store));
+        var result = CapacityResolver.Resolve(TestConfig.Store(storeId), DateOnly.Parse(date));
 
-        var result = CapacityResolver.Resolve(store, DateOnly.Parse(date));
-
-        Assert.Equal(maxOrders, result.MaxOrders);
-        Assert.Equal(maxItems, result.MaxItems);
-        Assert.Equal(source, result.Source);
+        result.MaxOrders.Should().Be(maxOrders);
+        result.MaxItems.Should().Be(maxItems);
+        result.Source.Should().Be(source);
     }
 
     [Fact]
     public void Shut_off_reports_its_reason()
     {
-        Assert.True(Config.TryGetStore("245", out var store));
+        var result = CapacityResolver.Resolve(TestConfig.Store("245"), new DateOnly(2026, 11, 24));
 
-        var result = CapacityResolver.Resolve(store, new DateOnly(2026, 11, 24));
-
-        Assert.Equal("Ice storm", result.Reason);
+        result.Reason.Should().Be("Ice storm");
     }
 
     [Fact]
     public void Loader_reads_stores_and_carriers()
     {
-        Assert.Equal(2, Config.Stores.Count);
-        Assert.Equal(2, Config.Carriers.Count);
+        TestConfig.Sample.Stores.Should().HaveCount(2);
+        TestConfig.Sample.Carriers.Should().HaveCount(2);
 
-        Assert.True(Config.TryGetCarrier("PARCEL", out var parcel));
-        Assert.Equal(new TimeOnly(12, 0), parcel.PickupWindow.Start);
-        Assert.Equal(60, parcel.FulfillmentBufferMinutes);
-        Assert.Equal(30, parcel.StagingBufferMinutes);
-        Assert.Equal([new DateOnly(2026, 11, 26)], parcel.BlackoutDates);
+        var parcel = TestConfig.Carrier("PARCEL");
+        parcel.PickupWindow.Start.Should().Be(new TimeOnly(12, 0));
+        parcel.FulfillmentBufferMinutes.Should().Be(60);
+        parcel.StagingBufferMinutes.Should().Be(30);
+        parcel.BlackoutDates.Should().Equal(new DateOnly(2026, 11, 26));
     }
 
     [Fact]
     public void Loader_rejects_an_unknown_time_zone()
     {
-        var path = Path.GetTempFileName();
+        var path = WriteTempConfig("""
+            {
+              "stores": [{ "storeId": "1", "timeZone": "Mars/Olympus_Mons", "carriers": [],
+                           "baseSchedules": [], "overrides": [], "shutOffs": [] }],
+              "carriers": []
+            }
+            """);
         try
         {
-            File.WriteAllText(path, """
-                {
-                  "stores": [{ "storeId": "1", "timeZone": "Mars/Olympus_Mons", "carriers": [],
-                               "baseSchedules": [], "overrides": [], "shutOffs": [] }],
-                  "carriers": []
-                }
-                """);
+            var act = () => CapacityConfigLoader.Load(path);
 
-            var ex = Assert.Throws<InvalidDataException>(() => CapacityConfigLoader.Load(path));
-            Assert.Contains("Mars/Olympus_Mons", ex.Message);
+            act.Should().Throw<InvalidDataException>().WithMessage("*Mars/Olympus_Mons*");
         }
         finally
         {
@@ -78,23 +70,29 @@ public sealed class CapacityResolverTests
     [Fact]
     public void Loader_rejects_a_store_that_lists_an_unknown_carrier()
     {
-        var path = Path.GetTempFileName();
+        var path = WriteTempConfig("""
+            {
+              "stores": [{ "storeId": "1", "timeZone": "America/Detroit", "carriers": ["GHOST"],
+                           "baseSchedules": [], "overrides": [], "shutOffs": [] }],
+              "carriers": []
+            }
+            """);
         try
         {
-            File.WriteAllText(path, """
-                {
-                  "stores": [{ "storeId": "1", "timeZone": "America/Detroit", "carriers": ["GHOST"],
-                               "baseSchedules": [], "overrides": [], "shutOffs": [] }],
-                  "carriers": []
-                }
-                """);
+            var act = () => CapacityConfigLoader.Load(path);
 
-            var ex = Assert.Throws<InvalidDataException>(() => CapacityConfigLoader.Load(path));
-            Assert.Contains("GHOST", ex.Message);
+            act.Should().Throw<InvalidDataException>().WithMessage("*GHOST*");
         }
         finally
         {
             File.Delete(path);
         }
+    }
+
+    private static string WriteTempConfig(string json)
+    {
+        var path = Path.GetTempFileName();
+        File.WriteAllText(path, json);
+        return path;
     }
 }

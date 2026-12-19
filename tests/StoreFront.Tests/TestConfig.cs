@@ -3,7 +3,6 @@ using StoreFront.Infrastructure.Configuration;
 
 namespace StoreFront.Tests;
 
-/// <summary>The real data/capacity-config.json, loaded once for all tests.</summary>
 internal static class TestConfig
 {
     public static readonly CapacityConfig Sample =

@@ -18,11 +18,11 @@ public sealed class CarrierRulesTests
 
         var cutoff = DateTimeOffset.Parse(expectedCutoff);
         var staging = DateTimeOffset.Parse(expectedStaging);
-        Assert.Equal(cutoff, deadlines.CutoffLocal);
-        Assert.Equal(cutoff.Offset, deadlines.CutoffLocal.Offset);
-        Assert.Equal(staging, deadlines.StagingDeadlineLocal);
-        Assert.Equal(staging.Offset, deadlines.StagingDeadlineLocal.Offset);
-        Assert.Equal(TimeSpan.Zero, deadlines.CutoffUtc.Offset);
+        deadlines.CutoffLocal.Should().Be(cutoff);
+        deadlines.CutoffLocal.Offset.Should().Be(cutoff.Offset);
+        deadlines.StagingDeadlineLocal.Should().Be(staging);
+        deadlines.StagingDeadlineLocal.Offset.Should().Be(staging.Offset);
+        deadlines.CutoffUtc.Offset.Should().Be(TimeSpan.Zero);
     }
 
     [Theory]
@@ -36,8 +36,8 @@ public sealed class CarrierRulesTests
         var deadlines = CarrierRules.ComputeDeadlines(
             TestConfig.Store(storeId), TestConfig.Carrier(carrierCode), DateOnly.Parse(shipDate));
 
-        Assert.Equal(DateTimeOffset.Parse(cutoffUtc), deadlines.CutoffUtc);
-        Assert.Equal(DateTimeOffset.Parse(stagingUtc), deadlines.StagingDeadlineUtc);
+        deadlines.CutoffUtc.Should().Be(DateTimeOffset.Parse(cutoffUtc));
+        deadlines.StagingDeadlineUtc.Should().Be(DateTimeOffset.Parse(stagingUtc));
     }
 
     [Theory]
@@ -50,14 +50,14 @@ public sealed class CarrierRulesTests
         var deadlines = CarrierRules.ComputeDeadlines(
             TestConfig.Store("101"), TestConfig.Carrier("PARCEL"), DateOnly.Parse(shipDate));
 
-        Assert.Equal(expected, CarrierRules.IsPastCutoff(DateTimeOffset.Parse(sentAt), deadlines));
+        CarrierRules.IsPastCutoff(DateTimeOffset.Parse(sentAt), deadlines).Should().Be(expected);
     }
 
     [Theory]
     [InlineData("2026-11-26", true)]
     [InlineData("2026-11-25", false)]
     public void Parcel_blackout_dates(string shipDate, bool expected) =>
-        Assert.Equal(expected, CarrierRules.IsBlackedOut(TestConfig.Carrier("PARCEL"), DateOnly.Parse(shipDate)));
+        CarrierRules.IsBlackedOut(TestConfig.Carrier("PARCEL"), DateOnly.Parse(shipDate)).Should().Be(expected);
 
     [Theory]
     [InlineData("101", "PARCEL", true)]
@@ -65,5 +65,5 @@ public sealed class CarrierRulesTests
     [InlineData("245", "PARCEL", true)]
     [InlineData("245", "LASTMILE", false)]
     public void Carrier_assignment(string storeId, string carrierCode, bool expected) =>
-        Assert.Equal(expected, CarrierRules.IsAssignedToStore(TestConfig.Store(storeId), carrierCode));
+        CarrierRules.IsAssignedToStore(TestConfig.Store(storeId), carrierCode).Should().Be(expected);
 }
