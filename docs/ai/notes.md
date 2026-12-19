@@ -17,10 +17,15 @@
 - Early on it pushed a feature branch before we agreed to work on `main`. I had to move the commits.
 - The machine's default SDK was .NET 11. It caught this and pinned .NET 10 with `global.json`.
 
+- It caused the ship date picker's clipping. It put an inline `max-width: 240px` on the `MudDatePicker`, and MudBlazor copies a picker's `Style` onto the calendar popover as well, so the calendar was squeezed and the Fri and Sat columns were cut off. I caught it from a screenshot. The fix moved the width onto a wrapper element.
+- Aspire 17 made `AddProject<T>` obsolete, and with warnings treated as errors the AppHost wouldn't build. It switched to `AddDotnetProject(name, path)`.
+- The Aspire service defaults map their own `/health`, which clashed with the custom health endpoint. The custom endpoint was removed, and `/health` now returns `Healthy`.
+
 ## How the output was verified
 
 - The expected outcomes were worked out by hand from the data and encoded in `IntakeReplayTests`, which replays the real file five times and checks every outcome, the final ledger and the published events.
 - Dedicated DST and time-zone tests check exact UTC offsets, not just instants.
 - The concurrency tests were rerun many times (13 or more runs) to check they are stable.
 - I ran the app, read the log summary and `decisions.jsonl`, and called the read API with curl.
-- I reviewed every step before it was committed (80 tests, zero warnings).
+- I ran the whole system under Aspire and checked the UI against the data: store 101 on 11/23/2026 shows 3 / 3 orders and 10 / 12 items, store 245 on 11/24/2026 shows the ice-storm shut-off, and the Decisions page lists 14 decisions. The screenshots in `docs/screenshots` are from that run.
+- I reviewed every step before it was committed (84 tests, zero warnings).

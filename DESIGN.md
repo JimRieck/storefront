@@ -27,7 +27,9 @@
 - **Publish after persist.** The decision is saved, then the event is published. In memory that gap can't lose data. In production a crash between the two could lose an event, so an outbox closes that gap (see below).
 - **In-memory persistence** behind interfaces, for the time box and for deterministic tests.
 - **One host** runs both the read API and the `BackgroundService` consumer. That's simple to run and test. In Azure they would scale separately.
-- **Skipped for the time box:** the Blazor page, cancellations, the outbox, authentication, OpenAPI, and eviction of lock and dedupe entries.
+- **Aspire for local development only.** The AppHost starts the API and the web UI, wires the UI to the API through service discovery, and gives a dashboard with logs, traces and metrics. It isn't a production dependency: in Azure the same projects map to Container Apps or Functions, deployed with `azd`.
+- **The UI is read-only Blazor Interactive Server.** It calls the API over HTTP using shared `Contracts` records and never references Domain, so it can't bypass the API's rules. It reads data when a page loads or a filter changes; it doesn't poll or push live updates, which was enough for this data set.
+- **Skipped for the time box:** cancellations, the outbox, authentication, OpenAPI, live UI updates, and eviction of lock and dedupe entries.
 
 ## Azure target architecture
 

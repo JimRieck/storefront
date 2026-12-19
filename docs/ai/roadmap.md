@@ -1,20 +1,26 @@
 # Roadmap (as executed)
 
-The plan was made from the brief and the data before any code was written. Each step is one reviewable commit.
+The plan was made from the brief and the data before any code was written. Each step is one reviewable commit. The estimates are from the original plan, which fit the 3 to 4 hour time box with a buffer.
 
-| Step | Scope | Commit(s) | Committed (ET, 12/19/2026) |
-|---|---|---|---|
-| 0 | Brief and data; solution, projects, Directory.Build.props, .editorconfig, AGENTS.md, health test | `81531e3`, `a99a239` | 11:07 AM, 11:08 AM |
-| 1 | Config model, loader, capacity resolution (base, override, shut-off) | `3282796` | 11:13 AM |
-| 2 | Carrier assignment, blackout, cutoff and staging (IANA time zones, DST) | `f9fc083` | 11:15 AM |
-| (review) | One type per file, no XML docs, FluentAssertions | `fbe0e34` | 11:24 AM |
-| 3 | Order validation and the decision engine (all reason codes) | `15c4c84` | 11:30 AM |
-| 4 | Idempotent intake processor, order store, capacity ledger, keyed locks | `53e2a8e` | 11:38 AM |
-| (review) | MM/dd/yyyy display dates | `118d449` | 11:38 AM |
-| 5 | Partitioned concurrent consumer, decision events, JSONL publisher, hosted worker | `ee0b0da` | 11:56 AM |
-| (review) | Descriptive names, single-line parameter lists | `1132a24` | 11:56 AM |
-| 6 | Read API `GET /stores/{storeId}/capacity/{date}` | `aa0baac` | 12:02 PM |
-| 7 | README, DESIGN, AI artifacts | (this commit) | |
+| Step | Scope | Estimate | Commit(s) | Committed (ET, 12/19/2026) |
+|---|---|---|---|---|
+| 0 | Brief and data; solution, projects, Directory.Build.props, .editorconfig, AGENTS.md, health test | 10m | `81531e3`, `a99a239` | 11:07 AM, 11:08 AM |
+| 1 | Config model, loader, capacity resolution (base, override, shut-off) | 25m | `3282796` | 11:13 AM |
+| 2 | Carrier assignment, blackout, cutoff and staging (IANA time zones, DST) | 25m | `f9fc083` | 11:15 AM |
+| (review) | One type per file, no XML docs, FluentAssertions | | `fbe0e34` | 11:24 AM |
+| 3 | Order validation and the decision engine (all reason codes) | 30m | `15c4c84` | 11:30 AM |
+| 4 | Idempotent intake processor, order store, capacity ledger, keyed locks | 35m | `53e2a8e` | 11:38 AM |
+| (review) | MM/dd/yyyy display dates | | `118d449` | 11:38 AM |
+| 5 | Partitioned concurrent consumer, decision events, JSONL publisher, hosted worker | 25m | `ee0b0da` | 11:56 AM |
+| (review) | Descriptive names, single-line parameter lists | | `1132a24` | 11:56 AM |
+| 6 | Read API `GET /stores/{storeId}/capacity/{date}` | 20m | `aa0baac` | 12:02 PM |
+| 7 | README, DESIGN, AI artifacts | 30m | `d3f6bb2` | 12:21 PM |
+| | Buffer | 30 to 40m | | |
+| 8 | Aspire AppHost and ServiceDefaults (extra scope, added by me) | not planned | `1cc8d66` | 12:21 PM |
+| 9 | Contracts project, `GET /stores` and `GET /decisions`, Blazor UI with MudBlazor (extra scope, added by me) | not planned | `724888f` | 12:51 PM |
+| 10 | Docs updated for Aspire and the UI | not planned | (this commit) | |
+
+Steps 0 to 7 were the planned scope, about 3h20m with the buffer. Steps 8 and 9 weren't in the original plan; I added them after the core service was done, to make local development and review easier.
 
 ## Expected outcomes, worked out from the data before coding
 

@@ -29,3 +29,15 @@ Each step after that was approved with a short "push and step N". The coordinato
 7. > "parameters on methods should be on the same line, not separate ones. scan the code base for this and make changes accordingly."
 
 Each convention was added to [AGENTS.md](../../AGENTS.md) so later steps followed it without being reminded.
+
+## Extra scope after the core service
+
+8. > "We're not done because I want to add Asprire for ease of local development. I also want to add a Blazor UI with Mud Blazor."
+
+   This became step 8 (the Aspire AppHost and ServiceDefaults) and step 9 (a Contracts project, `GET /stores` and `GET /decisions`, and the MudBlazor UI).
+9. > "Do we have these 16 test cases completed?"
+
+   I pasted the expected outcome of every message. The agent pointed to `IntakeReplayTests`, which asserts each one, and said where its coverage stops: the final load is checked, not the load after each message.
+10. > "There's a bit of a styling issue with the calendar control for the ship date."
+
+    I attached a screenshot of the ship date picker with the Fri and Sat columns cut off. The agent found the cause and fixed it (see [notes.md](notes.md)).

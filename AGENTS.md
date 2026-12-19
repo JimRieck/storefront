@@ -17,8 +17,12 @@ The full brief is in `Assessment-Instructions.md`. Input data is in `data/`. Run
 |---|---|
 | `src/StoreFront.Domain` | Pure, deterministic rules: capacity resolution, carrier cutoffs, validation, accept/reject decisions, plus the `OrderIntakeProcessor` and the interfaces it needs (store, ledger, dedupe, locks, publisher). No I/O, no clock, no package references. |
 | `src/StoreFront.Infrastructure` | Config loader; in-memory order store, capacity ledger, processed-message set and keyed locks; JSON message source; in-memory decision bus and JSONL writer. |
-| `src/StoreFront.Api` | ASP.NET Core host: capacity read API plus the `BackgroundService` intake consumer (partitioned `IntakeDispatcher`). |
-| `tests/StoreFront.Tests` | xUnit tests: domain rules, consumer behaviour, API via `WebApplicationFactory<Program>`. |
+| `src/StoreFront.Api` | ASP.NET Core host: read API (`/stores/{id}/capacity/{date}`, `/stores`, `/decisions`) plus the `BackgroundService` intake consumer (partitioned `IntakeDispatcher`). |
+| `src/StoreFront.Contracts` | API response records shared by Api and Web. No dependencies. |
+| `src/StoreFront.Web` | Blazor Web App (Interactive Server, MudBlazor), read-only. Talks to the API via `StoreFrontApiClient`; must not reference Domain or Infrastructure. Has its own `DisplayFormats`. |
+| `src/StoreFront.AppHost` | .NET Aspire AppHost for local development: starts `api`, then `web` with a reference to it. Use `AddDotnetProject`, not the obsolete `AddProject<T>`. |
+| `src/StoreFront.ServiceDefaults` | Aspire service defaults: health checks (`/health`, `/alive`), OpenTelemetry, service discovery, resilience. |
+| `tests/StoreFront.Tests` | xUnit tests: domain rules, consumer behaviour, API via `WebApplicationFactory<Program>`. Tests do not start Aspire or the web UI. |
 
 ## Rules
 

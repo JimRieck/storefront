@@ -4,11 +4,35 @@ This service makes a store's final accept or reject decision for orders routed t
 
 The brief is in [Assessment-Instructions.md](Assessment-Instructions.md). Design notes are in [DESIGN.md](DESIGN.md). AI instructions and artifacts are in [AGENTS.md](AGENTS.md) and [docs/ai/](docs/ai/).
 
+A Blazor web UI (MudBlazor) shows capacity and decisions, and .NET Aspire starts the API and the UI together for local development.
+
+![Capacity page](docs/screenshots/capacity.png)
+
 ## Prerequisites
 
 - .NET 10 SDK. [global.json](global.json) pins `10.0.400` with `rollForward: latestFeature`, so a newer SDK on the machine (for example .NET 11) won't be picked up by accident.
+- A trusted HTTPS development certificate, for Aspire and the web UI. Run this once if you haven't already:
 
-## Run it
+  ```powershell
+  dotnet dev-certs https --trust
+  ```
+
+## Run everything with Aspire (recommended)
+
+```powershell
+dotnet run --project src/StoreFront.AppHost
+```
+
+The AppHost starts the API, waits for its `/health` check, then starts the web UI with the API's address injected through service discovery. The console prints the Aspire dashboard link (for example `https://localhost:17179/login?t=...`). The dashboard shows both resources, their logs, traces and metrics, and their endpoints.
+
+| Resource | URL |
+|---|---|
+| Web UI | https://localhost:7161 (http://localhost:5041 redirects to https) |
+| API | http://localhost:5068 and https://localhost:7029 |
+
+Aspire is for local orchestration only. The API runs fine on its own, as shown next, and the web UI can run without Aspire if you set `StoreFrontApi:BaseUrl` to the API's address.
+
+## Run the API on its own
 
 ```powershell
 dotnet run --project src/StoreFront.Api
@@ -32,7 +56,16 @@ Settings live in the `Intake` section of [appsettings.json](src/StoreFront.Api/a
 
 ### Read API
 
-`GET /stores/{storeId}/capacity/{date}` (date is `yyyy-MM-dd`)
+| Endpoint | Returns |
+|---|---|
+| `GET /stores/{storeId}/capacity/{date}` | Resolved capacity, committed and remaining load, and carrier deadlines for one store and date (`yyyy-MM-dd`) |
+| `GET /stores` | Each configured store with its time zone and assigned carriers |
+| `GET /decisions?storeId=` | Every published decision in decision-time order; `storeId` is optional. Reasons use the published codes, for example `NO_ORDER_CAPACITY` |
+| `GET /health` | `Healthy` once the service's health checks pass (from the Aspire service defaults). `GET /alive` is the liveness check |
+
+The response records are in `src/StoreFront.Contracts`, shared with the web UI.
+
+`GET /stores/{storeId}/capacity/{date}`
 
 ```powershell
 curl http://localhost:5068/stores/101/capacity/2026-11-23
@@ -54,13 +87,25 @@ curl http://localhost:5068/stores/101/capacity/2026-11-23
 
 [StoreFront.Api.http](src/StoreFront.Api/StoreFront.Api.http) has ready-made requests: a base day, the Black Friday override, the ice-storm shut-off, the PARCEL blackout, an unknown store and an invalid date.
 
+## Web UI
+
+`src/StoreFront.Web` is a Blazor Web App (Interactive Server) built with MudBlazor 9.16.0. It is read-only and calls the API through a typed `HttpClient`. Dates are shown as MM/dd/yyyy.
+
+- **Capacity** (`/`): pick a store and a ship date (default 11/23/2026). It shows the capacity source (Base, Override, ShutOff or NoSchedule) and any reason, committed orders and items against the maximum, what remains, each carrier's cutoff and staging deadline in local time and UTC, and the next 7 days. Deep links work, for example `/?store=245&date=2026-11-24` for the ice-storm shut-off.
+- **Decisions** (`/decisions`): every published decision with its outcome, reason codes and details, filterable by store.
+- If the API can't be reached, both pages show an error banner instead of failing.
+
+| Shut-off day | Decisions |
+|---|---|
+| ![Store 245 shut off on 11/24/2026](docs/screenshots/capacity-shutoff.png) | ![Decisions page](docs/screenshots/decisions.png) |
+
 ## Run the tests
 
 ```powershell
 dotnet test
 ```
 
-There are 80 tests (xUnit with FluentAssertions 7.x). They all pass with zero build warnings.
+There are 84 tests (xUnit with FluentAssertions 7.x). They all pass with zero build warnings. The tests start the API in memory with `WebApplicationFactory`; they don't start Aspire or the web UI.
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -70,7 +115,8 @@ There are 80 tests (xUnit with FluentAssertions 7.x). They all pass with zero bu
 | `OrderIntakeProcessorTests` | 14 | Duplicates, out-of-order versions, updates that resize, move or no longer fit; 40 concurrent orders for 3 slots; 25 parallel copies of one message; concurrent date moves without deadlock |
 | `IntakeReplayTests` | 4 | Full replay of `order-messages.json`: every outcome, the final ledger, published events, 5 deterministic runs |
 | `CapacityEndpointTests` | 9 | Read API through `WebApplicationFactory`: base, override, shut-off, blackout, DST offset, 404 and 400 |
-| `JsonlDecisionWriterTests`, `IntakeHostTests`, `HealthEndpointTests` | 3 | JSONL format, startup replay in the real host, health check |
+| `StoreAndDecisionEndpointTests` | 4 | `GET /stores`; `GET /decisions` count, order, reason codes and the store filter |
+| `JsonlDecisionWriterTests`, `IntakeHostTests`, `HealthEndpointTests` | 3 | JSONL format, startup replay in the real host, `/health` returns `Healthy` |
 
 ## Project layout
 
@@ -85,8 +131,13 @@ src/StoreFront.Domain          Pure, deterministic rules. No I/O and no clock.
   Events/                        OrderAccepted / OrderRejected and IDecisionPublisher
 src/StoreFront.Infrastructure  Config loader, in-memory store/ledger/dedupe/locks, message source, bus, JSONL writer
 src/StoreFront.Api             ASP.NET Core host: read API plus the BackgroundService consumer (partitioned dispatcher)
+src/StoreFront.Contracts       API response records shared by the API and the web UI (no dependencies)
+src/StoreFront.Web             Blazor Web App (Interactive Server, MudBlazor): Capacity and Decisions pages
+src/StoreFront.AppHost         .NET Aspire AppHost: starts the API, then the web UI
+src/StoreFront.ServiceDefaults Aspire service defaults: health checks, OpenTelemetry, service discovery, resilience
 tests/StoreFront.Tests         xUnit + FluentAssertions
 data/                          Provided input files
+docs/screenshots/              Web UI screenshots
 ```
 
 ## Persistence choice
