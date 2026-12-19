@@ -14,8 +14,7 @@ public sealed class CapacityResolverTests
     [InlineData("245", "2026-11-27", 10, 40, CapacitySource.Base)]     // old schedule still effective
     [InlineData("245", "2026-11-30", 4, 10, CapacitySource.Base)]      // new schedule applies on its effectiveFrom
     [InlineData("101", "2026-01-04", 0, 0, CapacitySource.NoSchedule)] // before any schedule
-    public void Resolves_capacity_from_the_sample_config(
-        string storeId, string date, int maxOrders, int maxItems, CapacitySource source)
+    public void Resolves_capacity_from_the_sample_config(string storeId, string date, int maxOrders, int maxItems, CapacitySource source)
     {
         var result = CapacityResolver.Resolve(TestConfig.Store(storeId), DateOnly.Parse(date));
 

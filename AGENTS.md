@@ -37,6 +37,8 @@ The full brief is in `Assessment-Instructions.md`. Input data is in `data/`.
   than building for every edge case.
 - Dates shown to people (details, logs, README, UI) are MM/dd/yyyy via `DisplayFormats`. Machine formats (JSON, capacity and lock keys, API routes) stay ISO 8601 (yyyy-MM-dd).
 - Tests use FluentAssertions 7.x (`x.Should().Be(...)`). Do not use xUnit `Assert`. Stay on 7.x: 8.x needs a paid commercial license.
+- Descriptive names. No single-letter or vague variables (`b`, `d`, `tmp`, `hash`); single letters are fine only for loop indexes and short one-line lambdas.
+- Parameter lists (methods, constructors, primary constructors, positional records) and call argument lists stay on a single line. Object/collection initializers, LINQ chains and assertion chains may wrap.
 - One type per file (record, class, enum, interface), named after the type, in the folder that matches its namespace.
 - No XML doc comments (`///`). Add a short `//` comment only where a rule is not obvious from the code.
 - Build must stay at zero warnings (`TreatWarningsAsErrors` is on).

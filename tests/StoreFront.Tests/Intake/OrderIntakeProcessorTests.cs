@@ -161,14 +161,11 @@ public sealed class OrderIntakeProcessorTests
     {
         // Each order flips between Monday and Tuesday across versions; messages arrive in random order.
         var messages = Enumerable.Range(1, 10)
-            .SelectMany(o => Enumerable.Range(1, 6).Select(v => Message(
-                $"m-{o}-{v}", $"O-{o}", version: v, qty: 1 + (v % 3),
-                shipDate: v % 2 == 0 ? "2026-11-24" : "2026-11-23")))
+            .SelectMany(orderNumber => Enumerable.Range(1, 6).Select(version => Message($"m-{orderNumber}-{version}", $"O-{orderNumber}", version: version, qty: 1 + (version % 3), shipDate: version % 2 == 0 ? "2026-11-24" : "2026-11-23")))
             .OrderBy(_ => Random.Shared.Next())
             .ToList();
 
-        await Parallel.ForEachAsync(messages, new ParallelOptions { MaxDegreeOfParallelism = 8 },
-            async (m, _) => await _intake.Process(m)).WaitAsync(Timeout);
+        await Parallel.ForEachAsync(messages, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (m, _) => await _intake.Process(m)).WaitAsync(Timeout);
 
         var expected = _intake.Orders.GetAll()
             .Where(r => r.Decision.Accepted)

@@ -10,11 +10,9 @@ public sealed class CarrierRulesTests
     [InlineData("245", "PARCEL", "2026-11-25", "2026-11-25T11:00:00-06:00", "2026-11-25T11:30:00-06:00")] // Chicago
     [InlineData("101", "PARCEL", "2026-10-30", "2026-10-30T11:00:00-04:00", "2026-10-30T11:30:00-04:00")] // still EDT
     [InlineData("101", "PARCEL", "2026-11-02", "2026-11-02T11:00:00-05:00", "2026-11-02T11:30:00-05:00")] // EST after DST ends
-    public void Computes_cutoff_and_staging_in_store_local_time(
-        string storeId, string carrierCode, string shipDate, string expectedCutoff, string expectedStaging)
+    public void Computes_cutoff_and_staging_in_store_local_time(string storeId, string carrierCode, string shipDate, string expectedCutoff, string expectedStaging)
     {
-        var deadlines = CarrierRules.ComputeDeadlines(
-            TestConfig.Store(storeId), TestConfig.Carrier(carrierCode), DateOnly.Parse(shipDate));
+        var deadlines = CarrierRules.ComputeDeadlines(TestConfig.Store(storeId), TestConfig.Carrier(carrierCode), DateOnly.Parse(shipDate));
 
         var cutoff = DateTimeOffset.Parse(expectedCutoff);
         var staging = DateTimeOffset.Parse(expectedStaging);
@@ -33,8 +31,7 @@ public sealed class CarrierRulesTests
     [InlineData("101", "PARCEL", "2026-11-02", "2026-11-02T16:00:00Z", "2026-11-02T16:30:00Z")]
     public void Utc_deadlines_match(string storeId, string carrierCode, string shipDate, string cutoffUtc, string stagingUtc)
     {
-        var deadlines = CarrierRules.ComputeDeadlines(
-            TestConfig.Store(storeId), TestConfig.Carrier(carrierCode), DateOnly.Parse(shipDate));
+        var deadlines = CarrierRules.ComputeDeadlines(TestConfig.Store(storeId), TestConfig.Carrier(carrierCode), DateOnly.Parse(shipDate));
 
         deadlines.CutoffUtc.Should().Be(DateTimeOffset.Parse(cutoffUtc));
         deadlines.StagingDeadlineUtc.Should().Be(DateTimeOffset.Parse(stagingUtc));
@@ -47,8 +44,7 @@ public sealed class CarrierRulesTests
     [InlineData("2026-11-02", "2026-11-02T15:30:00Z", false)] // m-012: EST cutoff is 16:00Z
     public void Past_cutoff_only_when_strictly_after(string shipDate, string sentAt, bool expected)
     {
-        var deadlines = CarrierRules.ComputeDeadlines(
-            TestConfig.Store("101"), TestConfig.Carrier("PARCEL"), DateOnly.Parse(shipDate));
+        var deadlines = CarrierRules.ComputeDeadlines(TestConfig.Store("101"), TestConfig.Carrier("PARCEL"), DateOnly.Parse(shipDate));
 
         CarrierRules.IsPastCutoff(DateTimeOffset.Parse(sentAt), deadlines).Should().Be(expected);
     }

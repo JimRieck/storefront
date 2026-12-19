@@ -5,12 +5,7 @@ using StoreFront.Domain.Orders;
 
 namespace StoreFront.Domain.Intake;
 
-public sealed class OrderIntakeProcessor(
-    CapacityConfig config,
-    IOrderStore orders,
-    ICapacityLedger ledger,
-    IProcessedMessages processed,
-    IKeyedLock locks)
+public sealed class OrderIntakeProcessor(CapacityConfig config, IOrderStore orders, ICapacityLedger ledger, IProcessedMessages processed, IKeyedLock locks)
 {
     public async Task<IntakeResult> ProcessAsync(OrderMessage message, CancellationToken cancellationToken)
     {
@@ -65,18 +60,18 @@ public sealed class OrderIntakeProcessor(
             return new IntakeResult(message.MessageId, message.OrderId, message.Version, IntakeOutcome.Stale, null);
         }
 
-        var accepted = existing is { Decision.Accepted: true } ? existing : null;
+        var previouslyAccepted = existing is { Decision.Accepted: true } ? existing : null;
         var load = ledger.GetLoad(newKey);
-        if (accepted is not null && accepted.Key == newKey)
+        if (previouslyAccepted is not null && previouslyAccepted.Key == newKey)
         {
-            load = new CommittedLoad(load.Orders - 1, load.Items - accepted.Request.TotalItems);
+            load = new CommittedLoad(load.Orders - 1, load.Items - previouslyAccepted.Request.TotalItems);
         }
 
         var decision = DecisionEngine.Decide(request, config, load);
 
-        if (accepted is not null)
+        if (previouslyAccepted is not null)
         {
-            ledger.Apply(accepted.Key, -1, -accepted.Request.TotalItems);
+            ledger.Apply(previouslyAccepted.Key, -1, -previouslyAccepted.Request.TotalItems);
         }
 
         if (decision.Accepted)
@@ -144,12 +139,6 @@ public sealed class OrderIntakeProcessor(
     private static OrderRequest ToRequest(OrderMessage message, DateOnly shipDate)
     {
         var payload = message.Payload!;
-        return new OrderRequest(
-            message.OrderId,
-            payload.StoreId ?? string.Empty,
-            payload.Carrier ?? string.Empty,
-            shipDate,
-            payload.Items ?? [],
-            message.SentAt);
+        return new OrderRequest(message.OrderId, payload.StoreId ?? string.Empty, payload.Carrier ?? string.Empty, shipDate, payload.Items ?? [], message.SentAt);
     }
 }

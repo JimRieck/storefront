@@ -11,10 +11,7 @@ public sealed class InMemoryCapacityLedger : ICapacityLedger
     public CommittedLoad GetLoad(CapacityKey key) => _loads.GetValueOrDefault(key, CommittedLoad.Empty);
 
     public void Apply(CapacityKey key, int ordersDelta, int itemsDelta) =>
-        _loads.AddOrUpdate(
-            key,
-            _ => new CommittedLoad(ordersDelta, itemsDelta),
-            (_, load) => new CommittedLoad(load.Orders + ordersDelta, load.Items + itemsDelta));
+        _loads.AddOrUpdate(key, _ => new CommittedLoad(ordersDelta, itemsDelta), (_, load) => new CommittedLoad(load.Orders + ordersDelta, load.Items + itemsDelta));
 
     public IReadOnlyDictionary<CapacityKey, CommittedLoad> GetAll() => new Dictionary<CapacityKey, CommittedLoad>(_loads);
 }

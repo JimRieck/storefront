@@ -45,8 +45,7 @@ public static class DecisionEngine
             if (CarrierRules.IsPastCutoff(order.SentAt, deadlines))
             {
                 var sentLocal = order.SentAt.ToOffset(deadlines.CutoffLocal.Offset);
-                failures.Add((ReasonCode.PastCutoff,
-                    $"cutoff {DisplayFormats.LocalTime(deadlines.CutoffLocal)}, sent {DisplayFormats.LocalTime(sentLocal)}"));
+                failures.Add((ReasonCode.PastCutoff, $"cutoff {DisplayFormats.LocalTime(deadlines.CutoffLocal)}, sent {DisplayFormats.LocalTime(sentLocal)}"));
             }
         }
 
@@ -59,8 +58,7 @@ public static class DecisionEngine
 
             if (load.Items + order.TotalItems > capacity.MaxItems)
             {
-                failures.Add((ReasonCode.NoItemCapacity,
-                    $"items {load.Items}/{capacity.MaxItems} committed, order needs {order.TotalItems}"));
+                failures.Add((ReasonCode.NoItemCapacity, $"items {load.Items}/{capacity.MaxItems} committed, order needs {order.TotalItems}"));
             }
         }
 

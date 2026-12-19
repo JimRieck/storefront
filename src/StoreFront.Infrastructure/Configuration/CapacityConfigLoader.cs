@@ -31,15 +31,13 @@ public static class CapacityConfigLoader
             }
             catch (TimeZoneNotFoundException ex)
             {
-                throw new InvalidDataException(
-                    $"Store {store.StoreId} has a time zone id that cannot be resolved: '{store.TimeZone}'.", ex);
+                throw new InvalidDataException($"Store {store.StoreId} has a time zone id that cannot be resolved: '{store.TimeZone}'.", ex);
             }
 
             var unknown = store.Carriers.Where(c => !carrierCodes.Contains(c)).ToList();
             if (unknown.Count > 0)
             {
-                throw new InvalidDataException(
-                    $"Store {store.StoreId} lists carriers that are not defined in the carriers list: {string.Join(", ", unknown)}.");
+                throw new InvalidDataException($"Store {store.StoreId} lists carriers that are not defined in the carriers list: {string.Join(", ", unknown)}.");
             }
         }
     }

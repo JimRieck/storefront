@@ -16,10 +16,7 @@ public static class CarrierRules
         var zone = StoreTimeZones.Get(store.TimeZone);
         var pickupStart = shipDate.ToDateTime(carrier.PickupWindow.Start, DateTimeKind.Unspecified);
 
-        return new CarrierDeadlines(
-            carrier.CarrierCode,
-            ToLocal(zone, pickupStart.AddMinutes(-carrier.FulfillmentBufferMinutes)),
-            ToLocal(zone, pickupStart.AddMinutes(-carrier.StagingBufferMinutes)));
+        return new CarrierDeadlines(carrier.CarrierCode, ToLocal(zone, pickupStart.AddMinutes(-carrier.FulfillmentBufferMinutes)), ToLocal(zone, pickupStart.AddMinutes(-carrier.StagingBufferMinutes)));
     }
 
     // Sent exactly at the cutoff is still on time.
