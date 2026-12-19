@@ -1,3 +1,3 @@
-namespace StoreFront.Api.Capacity;
+namespace StoreFront.Contracts;
 
 public sealed record LoadResponse(int Orders, int Items);

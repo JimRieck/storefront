@@ -2,9 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/StoreFront.Api/StoreFront.Api.csproj" />
     <Project Path="src/StoreFront.AppHost/StoreFront.AppHost.csproj" />
+    <Project Path="src/StoreFront.Contracts/StoreFront.Contracts.csproj" />
     <Project Path="src/StoreFront.Domain/StoreFront.Domain.csproj" />
     <Project Path="src/StoreFront.Infrastructure/StoreFront.Infrastructure.csproj" />
     <Project Path="src/StoreFront.ServiceDefaults/StoreFront.ServiceDefaults.csproj" />
+    <Project Path="src/StoreFront.Web/StoreFront.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/StoreFront.Tests/StoreFront.Tests.csproj" />

@@ -1,3 +1,4 @@
+using StoreFront.Contracts;
 using StoreFront.Domain.Capacity;
 using StoreFront.Domain.Carriers;
 using StoreFront.Domain.Configuration;
@@ -30,6 +31,6 @@ public sealed class CapacitySnapshotBuilder(CapacityConfig config, ICapacityLedg
             carriers.Add(new CarrierWindowResponse(carrier.CarrierCode, CarrierRules.IsBlackedOut(carrier, date), deadlines.CutoffLocal, deadlines.CutoffUtc, deadlines.StagingDeadlineLocal, deadlines.StagingDeadlineUtc));
         }
 
-        return new CapacitySnapshotResponse(store.StoreId, date, store.TimeZone, new ResolvedCapacityResponse(capacity.MaxOrders, capacity.MaxItems, capacity.Source, capacity.Reason), new LoadResponse(committed.Orders, committed.Items), remaining, carriers);
+        return new CapacitySnapshotResponse(store.StoreId, date, store.TimeZone, new ResolvedCapacityResponse(capacity.MaxOrders, capacity.MaxItems, capacity.Source.ToString(), capacity.Reason), new LoadResponse(committed.Orders, committed.Items), remaining, carriers);
     }
 }

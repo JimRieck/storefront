@@ -3,9 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using StoreFront.Api;
-using StoreFront.Api.Capacity;
+using StoreFront.Contracts;
 using StoreFront.Api.Intake;
-using StoreFront.Domain.Capacity;
 
 namespace StoreFront.Tests.Capacity;
 
@@ -19,7 +18,7 @@ public sealed class CapacityEndpointTests(IntakeApiFactory factory) : IClassFixt
         var snapshot = await GetSnapshot("101", "2026-11-23");
 
         snapshot.TimeZone.Should().Be("America/Detroit");
-        snapshot.Capacity.Should().Be(new ResolvedCapacityResponse(3, 12, CapacitySource.Base, null));
+        snapshot.Capacity.Should().Be(new ResolvedCapacityResponse(3, 12, "Base", null));
         snapshot.Committed.Should().Be(new LoadResponse(3, 10));
         snapshot.Remaining.Should().Be(new LoadResponse(0, 2));
         snapshot.Carriers.Select(c => c.CarrierCode).Should().Equal("PARCEL", "LASTMILE");
@@ -43,7 +42,7 @@ public sealed class CapacityEndpointTests(IntakeApiFactory factory) : IClassFixt
     {
         var snapshot = await GetSnapshot("101", "2026-11-27");
 
-        snapshot.Capacity.Should().Be(new ResolvedCapacityResponse(5, 20, CapacitySource.Override, "Black Friday staffing"));
+        snapshot.Capacity.Should().Be(new ResolvedCapacityResponse(5, 20, "Override", "Black Friday staffing"));
         snapshot.Committed.Should().Be(new LoadResponse(1, 15));
         snapshot.Remaining.Should().Be(new LoadResponse(4, 5));
     }
@@ -53,7 +52,7 @@ public sealed class CapacityEndpointTests(IntakeApiFactory factory) : IClassFixt
     {
         var snapshot = await GetSnapshot("245", "2026-11-24");
 
-        snapshot.Capacity.Should().Be(new ResolvedCapacityResponse(0, 0, CapacitySource.ShutOff, "Ice storm"));
+        snapshot.Capacity.Should().Be(new ResolvedCapacityResponse(0, 0, "ShutOff", "Ice storm"));
         snapshot.Remaining.Should().Be(new LoadResponse(0, 0));
         snapshot.Carriers.Select(c => c.CarrierCode).Should().Equal("PARCEL");
     }

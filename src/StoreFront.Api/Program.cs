@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Options;
 using StoreFront.Api;
 using StoreFront.Api.Capacity;
+using StoreFront.Api.Decisions;
 using StoreFront.Api.Intake;
+using StoreFront.Api.Stores;
 using StoreFront.Domain.Events;
 using StoreFront.Domain.Intake;
 using StoreFront.Infrastructure.Configuration;
@@ -39,6 +41,8 @@ var app = builder.Build();
 
 app.MapDefaultEndpoints();
 app.MapCapacityEndpoints();
+app.MapStoreEndpoints();
+app.MapDecisionEndpoints();
 
 app.Run();
 

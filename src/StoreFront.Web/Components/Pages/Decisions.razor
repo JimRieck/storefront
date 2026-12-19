@@ -1,0 +1,108 @@
+@page "/decisions"
+@inject StoreFrontApiClient Api
+
+<PageTitle>Decisions</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Decisions</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+<MudTable Items="_decisions" Context="decision" Dense="true" Hover="true" Elevation="1" Loading="_loading">
+    <ToolBarContent>
+        <MudText Typo="Typo.h6">@_decisions.Count decisions published</MudText>
+        <MudSpacer />
+        <MudSelect T="string" Label="Store" Value="_storeFilter" ValueChanged="OnStoreFilterChangedAsync" Style="max-width: 200px" Dense="true">
+            <MudSelectItem T="string" Value="@AllStores">All stores</MudSelectItem>
+            @foreach (var store in _stores)
+            {
+                <MudSelectItem T="string" Value="@store.StoreId">@store.StoreId</MudSelectItem>
+            }
+        </MudSelect>
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh>Decided at (UTC)</MudTh>
+        <MudTh>Message</MudTh>
+        <MudTh>Order</MudTh>
+        <MudTh>Store</MudTh>
+        <MudTh>Carrier</MudTh>
+        <MudTh>Ship date</MudTh>
+        <MudTh>Items</MudTh>
+        <MudTh>Outcome</MudTh>
+        <MudTh>Reasons</MudTh>
+        <MudTh>Details</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Decided at (UTC)">@DisplayFormats.LocalTime(decision.DecidedAt.ToUniversalTime())</MudTd>
+        <MudTd DataLabel="Message">@decision.MessageId</MudTd>
+        <MudTd DataLabel="Order">@decision.OrderId v@(decision.Version)</MudTd>
+        <MudTd DataLabel="Store">@decision.StoreId</MudTd>
+        <MudTd DataLabel="Carrier">@decision.Carrier</MudTd>
+        <MudTd DataLabel="Ship date">@DisplayFormats.Date(decision.ShipDate)</MudTd>
+        <MudTd DataLabel="Items">@decision.Items</MudTd>
+        <MudTd DataLabel="Outcome">
+            <MudChip T="string" Color="@(decision.Outcome == "Accepted" ? Color.Success : Color.Error)" Size="Size.Small" Variant="Variant.Filled">@decision.Outcome</MudChip>
+        </MudTd>
+        <MudTd DataLabel="Reasons">
+            @foreach (var reason in decision.Reasons)
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error">@reason</MudChip>
+            }
+        </MudTd>
+        <MudTd DataLabel="Details">@string.Join("; ", decision.Details)</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>No decisions yet.</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    private const string AllStores = "*";
+
+    private IReadOnlyList<StoreSummaryResponse> _stores = [];
+    private IReadOnlyList<DecisionResponse> _decisions = [];
+    private string _storeFilter = AllStores;
+    private string? _error;
+    private bool _loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _stores = await Api.GetStoresAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _error = $"The StoreFront API is unreachable: {ex.Message}";
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task OnStoreFilterChangedAsync(string storeFilter)
+    {
+        _storeFilter = storeFilter;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _decisions = await Api.GetDecisionsAsync(_storeFilter == AllStores ? null : _storeFilter, CancellationToken.None);
+            _error = null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _error = $"The StoreFront API is unreachable: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

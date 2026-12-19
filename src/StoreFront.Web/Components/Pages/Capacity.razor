@@ -1,0 +1,196 @@
+@page "/"
+@using System.Globalization
+@inject StoreFrontApiClient Api
+
+<PageTitle>Capacity</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Capacity</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+<MudPaper Class="pa-4 mb-4" Elevation="1">
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="4" AlignItems="AlignItems.Center">
+        @* Widths go on wrappers: MudDatePicker copies its Style onto the calendar popover, which squeezed it to 240px. *@
+        <div style="width: 240px; max-width: 100%">
+            <MudSelect T="string" Label="Store" Value="_storeId" ValueChanged="OnStoreChangedAsync" Variant="Variant.Outlined">
+                @foreach (var store in _stores)
+                {
+                    <MudSelectItem T="string" Value="@store.StoreId">@store.StoreId (@store.TimeZone)</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        <div style="width: 240px; max-width: 100%">
+            <MudDatePicker Label="Ship date" Date="_date" DateChanged="OnDateChangedAsync" DateFormat="MM/dd/yyyy" Variant="Variant.Outlined" />
+        </div>
+        @if (_loading)
+        {
+            <MudProgressCircular Indeterminate="true" Size="Size.Small" />
+        }
+    </MudStack>
+</MudPaper>
+
+@if (_snapshot is { } snapshot)
+{
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="5">
+            <MudCard Elevation="1" Style="height: 100%">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h6">Store @snapshot.StoreId on @DisplayFormats.Date(snapshot.Date)</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@DisplayFormats.Weekday(snapshot.Date), @snapshot.TimeZone</MudText>
+                    </CardHeaderContent>
+                    <CardHeaderActions>
+                        <MudChip T="string" Color="@CapacityDisplay.SourceColor(snapshot.Capacity.Source)" Variant="Variant.Filled">@snapshot.Capacity.Source</MudChip>
+                    </CardHeaderActions>
+                </MudCardHeader>
+                <MudCardContent>
+                    @if (!string.IsNullOrEmpty(snapshot.Capacity.Reason))
+                    {
+                        <MudText Typo="Typo.body1" Class="mb-3">Reason: @snapshot.Capacity.Reason</MudText>
+                    }
+                    <MudText Typo="Typo.body2">@snapshot.Committed.Orders / @snapshot.Capacity.MaxOrders orders</MudText>
+                    <MudProgressLinear Value="@CapacityDisplay.Percent(snapshot.Committed.Orders, snapshot.Capacity.MaxOrders)" Color="@CapacityDisplay.LoadColor(snapshot.Committed.Orders, snapshot.Capacity.MaxOrders)" Size="Size.Large" Rounded="true" Class="mb-3" />
+                    <MudText Typo="Typo.body2">@snapshot.Committed.Items / @snapshot.Capacity.MaxItems items</MudText>
+                    <MudProgressLinear Value="@CapacityDisplay.Percent(snapshot.Committed.Items, snapshot.Capacity.MaxItems)" Color="@CapacityDisplay.LoadColor(snapshot.Committed.Items, snapshot.Capacity.MaxItems)" Size="Size.Large" Rounded="true" Class="mb-3" />
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Remaining: @snapshot.Remaining.Orders orders, @snapshot.Remaining.Items items</MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" md="7">
+            <MudTable Items="snapshot.Carriers" Context="carrier" Dense="true" Hover="true" Elevation="1">
+                <ToolBarContent>
+                    <MudText Typo="Typo.h6">Carriers</MudText>
+                </ToolBarContent>
+                <HeaderContent>
+                    <MudTh>Carrier</MudTh>
+                    <MudTh>Blackout</MudTh>
+                    <MudTh>Cutoff (local)</MudTh>
+                    <MudTh>Cutoff (UTC)</MudTh>
+                    <MudTh>Staging (local)</MudTh>
+                    <MudTh>Staging (UTC)</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Carrier">@carrier.CarrierCode</MudTd>
+                    <MudTd DataLabel="Blackout">
+                        @if (carrier.BlackedOut)
+                        {
+                            <MudChip T="string" Color="Color.Error" Size="Size.Small">Blacked out</MudChip>
+                        }
+                        else
+                        {
+                            <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Outlined">Available</MudChip>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="Cutoff (local)">@DisplayFormats.LocalTime(carrier.CutoffLocal)</MudTd>
+                    <MudTd DataLabel="Cutoff (UTC)">@DisplayFormats.LocalTime(carrier.CutoffUtc)</MudTd>
+                    <MudTd DataLabel="Staging (local)">@DisplayFormats.LocalTime(carrier.StagingDeadlineLocal)</MudTd>
+                    <MudTd DataLabel="Staging (UTC)">@DisplayFormats.LocalTime(carrier.StagingDeadlineUtc)</MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudItem>
+    </MudGrid>
+
+    <MudTable Items="_week" Context="day" Dense="true" Hover="true" Elevation="1">
+        <ToolBarContent>
+            <MudText Typo="Typo.h6">Next 7 days</MudText>
+        </ToolBarContent>
+        <HeaderContent>
+            <MudTh>Date</MudTh>
+            <MudTh>Weekday</MudTh>
+            <MudTh>Source</MudTh>
+            <MudTh>Orders</MudTh>
+            <MudTh>Items</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Date">@DisplayFormats.Date(day.Date)</MudTd>
+            <MudTd DataLabel="Weekday">@DisplayFormats.Weekday(day.Date)</MudTd>
+            <MudTd DataLabel="Source"><MudChip T="string" Color="@CapacityDisplay.SourceColor(day.Capacity.Source)" Size="Size.Small">@day.Capacity.Source</MudChip></MudTd>
+            <MudTd DataLabel="Orders">
+                @day.Committed.Orders / @day.Capacity.MaxOrders
+                <MudProgressLinear Value="@CapacityDisplay.Percent(day.Committed.Orders, day.Capacity.MaxOrders)" Color="@CapacityDisplay.LoadColor(day.Committed.Orders, day.Capacity.MaxOrders)" Size="Size.Small" />
+            </MudTd>
+            <MudTd DataLabel="Items">
+                @day.Committed.Items / @day.Capacity.MaxItems
+                <MudProgressLinear Value="@CapacityDisplay.Percent(day.Committed.Items, day.Capacity.MaxItems)" Color="@CapacityDisplay.LoadColor(day.Committed.Items, day.Capacity.MaxItems)" Size="Size.Small" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    private static readonly DateOnly DefaultDate = new(2026, 11, 23);
+
+    private IReadOnlyList<StoreSummaryResponse> _stores = [];
+    private string _storeId = string.Empty;
+    private DateTime? _date = DefaultDate.ToDateTime(TimeOnly.MinValue);
+    private CapacitySnapshotResponse? _snapshot;
+    private IReadOnlyList<CapacitySnapshotResponse> _week = [];
+    private string? _error;
+    private bool _loading;
+
+    [SupplyParameterFromQuery(Name = "store")]
+    public string? StoreQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "date")]
+    public string? DateQuery { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (DateOnly.TryParseExact(DateQuery, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var queryDate))
+        {
+            _date = queryDate.ToDateTime(TimeOnly.MinValue);
+        }
+
+        try
+        {
+            _stores = await Api.GetStoresAsync(CancellationToken.None);
+            _storeId = _stores.Any(store => store.StoreId == StoreQuery) ? StoreQuery! : _stores.FirstOrDefault()?.StoreId ?? string.Empty;
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _error = $"The StoreFront API is unreachable: {ex.Message}";
+        }
+    }
+
+    private async Task OnStoreChangedAsync(string storeId)
+    {
+        _storeId = storeId;
+        await LoadAsync();
+    }
+
+    private async Task OnDateChangedAsync(DateTime? date)
+    {
+        _date = date;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (string.IsNullOrEmpty(_storeId) || _date is null)
+        {
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            var selectedDate = DateOnly.FromDateTime(_date.Value);
+            var days = await Task.WhenAll(Enumerable.Range(0, 7).Select(offset => Api.GetCapacityAsync(_storeId, selectedDate.AddDays(offset), CancellationToken.None)));
+            _snapshot = days[0];
+            _week = days.OfType<CapacitySnapshotResponse>().ToList();
+            _error = null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _error = $"The StoreFront API is unreachable: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MudBlazor" Version="9.16.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StoreFront.Contracts\StoreFront.Contracts.csproj" />
+    <ProjectReference Include="..\StoreFront.ServiceDefaults\StoreFront.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>
