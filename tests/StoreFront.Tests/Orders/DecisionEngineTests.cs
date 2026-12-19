@@ -74,7 +74,16 @@ public sealed class DecisionEngineTests
             ReasonCode.CarrierUnavailable,
             ReasonCode.PastCutoff);
         decision.Details.Should().HaveCount(4);
-        decision.Details[3].Should().Be("cutoff 2026-11-26T11:00-05:00, sent 2026-11-26T13:00-05:00");
+        decision.Details[2].Should().Be("carrier PARCEL is blacked out on 11/26/2026");
+        decision.Details[3].Should().Be("cutoff 11/26/2026 11:00 -05:00, sent 11/26/2026 13:00 -05:00");
+    }
+
+    [Fact]
+    public void M008_shut_off_detail_shows_the_date_and_reason()
+    {
+        var decision = Decide(Order("245", "PARCEL", "2026-11-24", 2, "2026-11-23T20:00:00Z"), CommittedLoad.Empty);
+
+        decision.Details.Should().Equal("store 245 shut off on 11/24/2026: Ice storm");
     }
 
     [Fact]

@@ -35,6 +35,7 @@ The full brief is in `Assessment-Instructions.md`. Input data is in `data/`.
 - Small commits with conventional messages (`feat:`, `fix:`, `test:`, `chore:`, `docs:`, `refactor:`).
 - Respect the 3 to 4 hour time box: prefer simple over clever. Document assumptions rather
   than building for every edge case.
+- Dates shown to people (details, logs, README, UI) are MM/dd/yyyy via `DisplayFormats`. Machine formats (JSON, capacity and lock keys, API routes) stay ISO 8601 (yyyy-MM-dd).
 - Tests use FluentAssertions 7.x (`x.Should().Be(...)`). Do not use xUnit `Assert`. Stay on 7.x: 8.x needs a paid commercial license.
 - One type per file (record, class, enum, interface), named after the type, in the folder that matches its namespace.
 - No XML doc comments (`///`). Add a short `//` comment only where a rule is not obvious from the code.

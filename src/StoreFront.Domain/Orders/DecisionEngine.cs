@@ -6,8 +6,6 @@ namespace StoreFront.Domain.Orders;
 
 public static class DecisionEngine
 {
-    private const string LocalFormat = "yyyy-MM-dd'T'HH:mmzzz";
-
     public static OrderDecision Decide(OrderRequest order, CapacityConfig config, CommittedLoad load)
     {
         var errors = OrderValidator.Validate(order, config);
@@ -29,12 +27,12 @@ public static class DecisionEngine
         if (capacity.Source == CapacitySource.ShutOff)
         {
             // A shut-off already means zero capacity, so the capacity codes would only repeat it.
-            failures.Add((ReasonCode.StoreShutOff, $"store {store.StoreId} shut off on {order.ShipDate:yyyy-MM-dd}: {capacity.Reason}"));
+            failures.Add((ReasonCode.StoreShutOff, $"store {store.StoreId} shut off on {DisplayFormats.Date(order.ShipDate)}: {capacity.Reason}"));
         }
 
         var carrierProblem = carrier is null ? $"carrier {order.CarrierCode} is not configured"
             : !CarrierRules.IsAssignedToStore(store, carrier.CarrierCode) ? $"carrier {carrier.CarrierCode} is not assigned to store {store.StoreId}"
-            : CarrierRules.IsBlackedOut(carrier, order.ShipDate) ? $"carrier {carrier.CarrierCode} is blacked out on {order.ShipDate:yyyy-MM-dd}"
+            : CarrierRules.IsBlackedOut(carrier, order.ShipDate) ? $"carrier {carrier.CarrierCode} is blacked out on {DisplayFormats.Date(order.ShipDate)}"
             : null;
         if (carrierProblem is not null)
         {
@@ -48,7 +46,7 @@ public static class DecisionEngine
             {
                 var sentLocal = order.SentAt.ToOffset(deadlines.CutoffLocal.Offset);
                 failures.Add((ReasonCode.PastCutoff,
-                    $"cutoff {deadlines.CutoffLocal.ToString(LocalFormat)}, sent {sentLocal.ToString(LocalFormat)}"));
+                    $"cutoff {DisplayFormats.LocalTime(deadlines.CutoffLocal)}, sent {DisplayFormats.LocalTime(sentLocal)}"));
             }
         }
 
