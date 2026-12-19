@@ -1,0 +1,136 @@
+# StoreFront: Store Order Intake Service
+
+This service makes a store's final accept or reject decision for orders routed to it by an upstream Order Management System (OMS). It reads OMS messages concurrently and processes them idempotently. It checks each order against the store's capacity and carrier rules, using the message's `sentAt` as "now", then persists the order and decision and keeps the committed load for each store and ship date. Each decision is published as an `OrderAccepted` or `OrderRejected` event. A read API reports the resolved capacity, committed load, remaining capacity and carrier deadlines for any store and date.
+
+The brief is in [Assessment-Instructions.md](Assessment-Instructions.md). Design notes are in [DESIGN.md](DESIGN.md). AI instructions and artifacts are in [AGENTS.md](AGENTS.md) and [docs/ai/](docs/ai/).
+
+## Prerequisites
+
+- .NET 10 SDK. [global.json](global.json) pins `10.0.400` with `rollForward: latestFeature`, so a newer SDK on the machine (for example .NET 11) won't be picked up by accident.
+
+## Run it
+
+```powershell
+dotnet run --project src/StoreFront.Api
+```
+
+At startup the service:
+
+1. Loads `data/capacity-config.json`.
+2. Replays `data/order-messages.json` once through the concurrent intake consumer and logs one line per message, then a summary: `Intake finished: Accepted=6, Duplicate=1, Stale=1, Rejected=8`.
+3. Appends every published decision event, one JSON line each, to `out/decisions.jsonl` under the app's output folder. With `dotnet run` that is `src/StoreFront.Api/bin/Debug/net10.0/out/decisions.jsonl`. The file is truncated at each start.
+4. Serves the read API on the URL from `launchSettings.json` (http://localhost:5068).
+
+Settings live in the `Intake` section of [appsettings.json](src/StoreFront.Api/appsettings.json). Relative paths resolve against the app's output folder.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `MessagesPath` | `data/order-messages.json` | OMS messages to replay at startup |
+| `ConfigPath` | `data/capacity-config.json` | Stores, schedules, overrides, shut-offs, carriers |
+| `OutputPath` | `out/decisions.jsonl` | Decision event output |
+| `WorkerCount` | `4` | Number of concurrent intake workers |
+
+### Read API
+
+`GET /stores/{storeId}/capacity/{date}` (date is `yyyy-MM-dd`)
+
+```powershell
+curl http://localhost:5068/stores/101/capacity/2026-11-23
+```
+
+```json
+{"storeId":"101","date":"2026-11-23","timeZone":"America/Detroit",
+ "capacity":{"maxOrders":3,"maxItems":12,"source":"Base","reason":null},
+ "committed":{"orders":3,"items":10},"remaining":{"orders":0,"items":2},
+ "carriers":[
+  {"carrierCode":"PARCEL","blackedOut":false,"cutoffLocal":"2026-11-23T11:00:00-05:00","cutoffUtc":"2026-11-23T16:00:00+00:00","stagingDeadlineLocal":"2026-11-23T11:30:00-05:00","stagingDeadlineUtc":"2026-11-23T16:30:00+00:00"},
+  {"carrierCode":"LASTMILE","blackedOut":false,"cutoffLocal":"2026-11-23T14:00:00-05:00","cutoffUtc":"2026-11-23T19:00:00+00:00","stagingDeadlineLocal":"2026-11-23T15:30:00-05:00","stagingDeadlineUtc":"2026-11-23T20:30:00+00:00"}]}
+```
+
+- `source` is `Base`, `Override`, `ShutOff` or `NoSchedule`.
+- `remaining` is never below 0.
+- Only carriers assigned to the store are listed.
+- An unknown store returns 404 and a malformed date returns 400, both as ProblemDetails.
+
+[StoreFront.Api.http](src/StoreFront.Api/StoreFront.Api.http) has ready-made requests: a base day, the Black Friday override, the ice-storm shut-off, the PARCEL blackout, an unknown store and an invalid date.
+
+## Run the tests
+
+```powershell
+dotnet test
+```
+
+There are 80 tests (xUnit with FluentAssertions 7.x). They all pass with zero build warnings.
+
+| Suite | Tests | Covers |
+|---|---|---|
+| `CapacityResolverTests` | 12 | Effective-dated base schedule, override, shut-off precedence, no schedule; config loader validation |
+| `CarrierRulesTests` | 20 | Cutoff and staging in local time and UTC, DST change (10/30 vs 11/02), Chicago time, exact-cutoff boundary, blackout, assignment |
+| `DecisionEngineTests` | 18 | Every reason code, all failing reasons listed together, exact-fit capacity, invalid messages |
+| `OrderIntakeProcessorTests` | 14 | Duplicates, out-of-order versions, updates that resize, move or no longer fit; 40 concurrent orders for 3 slots; 25 parallel copies of one message; concurrent date moves without deadlock |
+| `IntakeReplayTests` | 4 | Full replay of `order-messages.json`: every outcome, the final ledger, published events, 5 deterministic runs |
+| `CapacityEndpointTests` | 9 | Read API through `WebApplicationFactory`: base, override, shut-off, blackout, DST offset, 404 and 400 |
+| `JsonlDecisionWriterTests`, `IntakeHostTests`, `HealthEndpointTests` | 3 | JSONL format, startup replay in the real host, health check |
+
+## Project layout
+
+```
+src/StoreFront.Domain          Pure, deterministic rules. No I/O and no clock.
+  Configuration/                 Records that mirror capacity-config.json
+  Capacity/                      CapacityResolver (shut-off > override > base schedule)
+  Carriers/                      CarrierRules: assignment, blackout, cutoff and staging (IANA time zones)
+  Orders/                        OrderValidator, DecisionEngine, ReasonCode
+  Messages/                      OrderMessage envelope as OMS sends it
+  Intake/                        OrderIntakeProcessor (idempotency, versions, locking) and its interfaces
+  Events/                        OrderAccepted / OrderRejected and IDecisionPublisher
+src/StoreFront.Infrastructure  Config loader, in-memory store/ledger/dedupe/locks, message source, bus, JSONL writer
+src/StoreFront.Api             ASP.NET Core host: read API plus the BackgroundService consumer (partitioned dispatcher)
+tests/StoreFront.Tests         xUnit + FluentAssertions
+data/                          Provided input files
+```
+
+## Persistence choice
+
+Orders, the capacity ledger and processed message ids are kept in memory behind `IOrderStore`, `ICapacityLedger` and `IProcessedMessages`. I chose in-memory for the time box and because it keeps the replay deterministic and the tests fast with no external setup.
+
+Correctness doesn't depend on the store. The processor holds a per-order lock, then per-`(storeId, shipDate)` locks taken in sorted order, while it reads, decides, releases the old reservation, reserves the new one and saves. That makes each reserve/release atomic and safe under concurrency.
+
+In production the same interfaces would be backed by Azure SQL. The order row, the capacity row and the processed-message key would be written in one transaction, with a transactional outbox for events. See [DESIGN.md](DESIGN.md).
+
+## Outcome of every message
+
+These are from an actual replay (`dotnet run`; also asserted by `IntakeReplayTests`), in arrival order.
+
+| # | Message | Order | Store | Carrier | Ship date | Outcome | Reasons | Why |
+|---|---|---|---|---|---|---|---|---|
+| 1 | m-001 | O-1001 v1 | 101 | PARCEL | 11/23/2026 | Accepted | | 1/3 orders, 4/12 items |
+| 2 | m-001 | O-1001 v1 | 101 | PARCEL | 11/23/2026 | Duplicate | | same messageId redelivered; no change, no event |
+| 3 | m-003 | O-1003 v2 | 101 | PARCEL | 11/23/2026 | Accepted | | update arrived before create; treated as create (5 items) |
+| 4 | m-004 | O-1003 v1 | 101 | PARCEL | 11/23/2026 | Stale | | v1 is older than stored v2; ignored, no event |
+| 5 | m-005 | O-1004 v1 | 101 | PARCEL | 11/23/2026 | Accepted | | takes the last order slot (3/3, 10/12 items) |
+| 6 | m-006 | O-1005 v1 | 101 | PARCEL | 11/23/2026 | Rejected | NO_ORDER_CAPACITY | orders 3/3 committed |
+| 7 | m-007 | O-1006 v1 | 101 | PARCEL | 11/24/2026 | Rejected | PAST_CUTOFF | sent 11:30 EST, cutoff 11:00 |
+| 8 | m-008 | O-2001 v1 | 245 | PARCEL | 11/24/2026 | Rejected | STORE_SHUT_OFF | ice storm shut-off beats the promo override |
+| 9 | m-009 | O-2002 v1 | 245 | PARCEL | 11/25/2026 | Accepted | | sent 10:30 CST, cutoff 11:00 CST (17:00Z) |
+| 10 | m-010 | O-1007 v1 | 101 | PARCEL | 11/26/2026 | Rejected | CARRIER_UNAVAILABLE | PARCEL blacked out on Thanksgiving |
+| 11 | m-011 | O-0901 v1 | 101 | PARCEL | 10/30/2026 | Rejected | PAST_CUTOFF | still EDT: sent 11:30 EDT, cutoff 11:00 (15:00Z) |
+| 12 | m-012 | O-0902 v1 | 101 | PARCEL | 11/02/2026 | Accepted | | after DST ends: sent 10:30 EST, cutoff 11:00 (16:00Z) |
+| 13 | m-013 | O-2003 v1 | 245 | PARCEL | 11/30/2026 | Rejected | NO_ITEM_CAPACITY | new schedule from 11/30: 12 items > 10 |
+| 14 | m-014 | O-1008 v1 | 101 | PARCEL | 11/27/2026 | Accepted | | Black Friday override 5/20 allows 15 items |
+| 15 | m-015 | O-9999 v1 | 999 | PARCEL | 11/23/2026 | Rejected | INVALID_MESSAGE | unknown store 999 and qty 0 |
+| 16 | m-016 | O-1009 v1 | 101 | LASTMILE | 11/23/2026 | Rejected | NO_ORDER_CAPACITY, NO_ITEM_CAPACITY | orders 3/3; items 10 + 4 > 12 (before the 14:00 cutoff) |
+
+Fourteen decision events were published (6 `OrderAccepted`, 8 `OrderRejected`). None were published for the duplicate or the stale message.
+
+Final committed load (every other store/date is 0):
+
+| Store | Ship date | Orders | Items | Capacity |
+|---|---|---|---|---|
+| 101 | 11/23/2026 | 3 | 10 | 3 / 12 (Base, Monday) |
+| 101 | 11/02/2026 | 1 | 1 | 3 / 12 (Base, Monday) |
+| 101 | 11/27/2026 | 1 | 15 | 5 / 20 (Override, Black Friday) |
+| 245 | 11/25/2026 | 1 | 1 | 10 / 40 (Base, Wednesday) |
+
+## Time spent
+
+Started 11:06 AM ET on 12/19/2026 (the first commit is 11:07 AM). Finished: TBD.

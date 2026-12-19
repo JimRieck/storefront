@@ -9,15 +9,15 @@ upstream Order Management System (OMS), makes the final accept or reject decisio
 store capacity and carrier rules, persists the decision, and publishes `OrderAccepted` or
 `OrderRejected` so OMS can re-route rejected orders.
 
-The full brief is in `Assessment-Instructions.md`. Input data is in `data/`.
+The full brief is in `Assessment-Instructions.md`. Input data is in `data/`. Run/test instructions and the message outcome table are in `README.md`; design notes in `DESIGN.md`; AI artifacts in `docs/ai/`.
 
 ## Layout
 
 | Project | Role |
 |---|---|
-| `src/StoreFront.Domain` | Pure, deterministic rules: capacity resolution, carrier cutoffs, accept/reject decisions. No I/O, no clock, no package references. |
-| `src/StoreFront.Infrastructure` | Order store, capacity ledger (committed load), config loader, decision publisher. |
-| `src/StoreFront.Api` | ASP.NET Core host: minimal API read endpoints plus the `BackgroundService` intake consumer. |
+| `src/StoreFront.Domain` | Pure, deterministic rules: capacity resolution, carrier cutoffs, validation, accept/reject decisions, plus the `OrderIntakeProcessor` and the interfaces it needs (store, ledger, dedupe, locks, publisher). No I/O, no clock, no package references. |
+| `src/StoreFront.Infrastructure` | Config loader; in-memory order store, capacity ledger, processed-message set and keyed locks; JSON message source; in-memory decision bus and JSONL writer. |
+| `src/StoreFront.Api` | ASP.NET Core host: capacity read API plus the `BackgroundService` intake consumer (partitioned `IntakeDispatcher`). |
 | `tests/StoreFront.Tests` | xUnit tests: domain rules, consumer behaviour, API via `WebApplicationFactory<Program>`. |
 
 ## Rules
